@@ -5,6 +5,7 @@
 
 	const miniBlocks = Array.from({ length: 12 }, (_, index) => index);
 	const leanSlideCount = 46;
+	const consensusSlideCount = 24;
 	const leanTheorems = [
 		"weighted_overlap",
 		"n_twinedness_theta",
@@ -36,6 +37,66 @@
 
 <section class="mx-auto max-w-7xl px-5 pb-24 lg:px-8">
 	<div class="grid gap-7">
+		<ScrollReveal delay={70} direction="up">
+			<a
+				href={`${base}/presentations/consensus-contributions`}
+				class="presentation-card consensus-card group relative block overflow-hidden rounded-[2.4rem] border border-foreground/10 shadow-[0_35px_120px_rgba(15,23,42,0.22)]"
+			>
+				<div class="consensus-grid" aria-hidden="true"></div>
+				<div class="relative z-10 grid gap-10 p-7 md:p-10 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+					<div>
+						<div class="flex flex-wrap items-center gap-3">
+							<span
+								class="rounded-full bg-orange-300 px-3 py-1 text-xs font-black tracking-[0.16em] text-zinc-950 uppercase"
+							>
+								Jun–Dec 2026
+							</span>
+							<span class="text-xs font-bold tracking-[0.16em] text-white/50 uppercase">
+								{consensusSlideCount} slides · Interactive
+							</span>
+						</div>
+						<h2
+							class="mt-6 max-w-2xl font-display text-4xl leading-[0.98] font-black text-white md:text-6xl"
+						>
+							Consensus Contributions
+						</h2>
+						<p class="mt-5 max-w-xl text-base leading-7 text-white/60 md:text-lg">
+							How I proved the Cordial Miners voting rules in Lean, made the Rust core return the
+							evidence behind each decision, and built a runtime that lets f1r3node-rust host more
+							than one consensus protocol.
+						</p>
+						<span
+							class="mt-8 inline-flex items-center gap-2 rounded-full bg-orange-300 px-5 py-3 text-sm font-black tracking-[0.12em] text-zinc-950 uppercase transition group-hover:-translate-y-1"
+						>
+							Open presentation
+							<Icon icon="iconoir:arrow-right" width="18" />
+						</span>
+					</div>
+
+					<div class="mini-plug" aria-hidden="true">
+						<div class="plug-host">NodeRuntime</div>
+						<div class="plug-wire"></div>
+						<div class="plug-socket">
+							<code>ConsensusAdapter</code>
+							<span class="plug-holes"><i></i><i></i></span>
+						</div>
+						<div class="plug-row">
+							<div class="plug plug-casper">
+								<span class="plug-pins"><i></i><i></i></span>
+								<strong>Casper</strong>
+								<small>default · #651</small>
+							</div>
+							<div class="plug plug-cordial">
+								<span class="plug-pins"><i></i><i></i></span>
+								<strong>Cordial</strong>
+								<small>local · #625</small>
+							</div>
+						</div>
+					</div>
+				</div>
+			</a>
+		</ScrollReveal>
+
 		<ScrollReveal delay={120} direction="up">
 			<a
 				href={`${base}/presentations/cordial-miners`}
@@ -619,6 +680,182 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.proof-check {
+			animation: none;
+		}
+	}
+
+	/* ── Consensus contributions card ───────────────────── */
+	.consensus-card {
+		background: #12100e;
+		color: white;
+	}
+
+	.consensus-grid {
+		position: absolute;
+		inset: 0;
+		opacity: 0.22;
+		background:
+			radial-gradient(circle at 82% 20%, rgba(245, 165, 107, 0.38), transparent 32%),
+			radial-gradient(circle at 12% 82%, rgba(94, 230, 168, 0.16), transparent 28%),
+			linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+			linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+		background-size:
+			auto,
+			auto,
+			46px 46px,
+			46px 46px;
+		mask-image: linear-gradient(to left, black, transparent 60%);
+	}
+
+	.mini-plug {
+		position: relative;
+		display: grid;
+		gap: 0;
+		justify-items: center;
+		min-height: 18rem;
+		align-content: center;
+		overflow: hidden;
+		border: 1px solid rgba(245, 165, 107, 0.22);
+		border-radius: 1.5rem;
+		background: rgba(255, 255, 255, 0.035);
+		padding: 1.4rem;
+	}
+
+	.plug-host {
+		border: 1px solid rgba(111, 229, 236, 0.4);
+		border-radius: 0.8rem;
+		background: rgba(111, 229, 236, 0.08);
+		padding: 0.45rem 1rem;
+		color: #a5f3fc;
+		font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+		font-size: 0.78rem;
+		font-weight: 800;
+	}
+
+	.plug-wire {
+		width: 2px;
+		height: 1.6rem;
+		background: linear-gradient(#6fe5ec, #f5a56b);
+	}
+
+	.plug-socket {
+		display: grid;
+		gap: 0.45rem;
+		justify-items: center;
+		width: min(100%, 15rem);
+		border: 1.5px solid rgba(245, 165, 107, 0.6);
+		border-radius: 1rem 1rem 0.4rem 0.4rem;
+		background: rgba(0, 0, 0, 0.35);
+		padding: 0.7rem 1rem 0.55rem;
+		animation: socketGlow 6s ease-in-out infinite;
+	}
+
+	.plug-socket code {
+		color: #fed7aa;
+		font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+		font-size: 0.78rem;
+		font-weight: 800;
+	}
+
+	.plug-holes,
+	.plug-pins {
+		display: flex;
+		gap: 1.1rem;
+	}
+
+	.plug-holes i {
+		width: 0.45rem;
+		height: 0.8rem;
+		border-radius: 0.2rem;
+		background: rgba(255, 255, 255, 0.18);
+	}
+
+	.plug-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		width: min(100%, 22rem);
+		margin-top: 1.3rem;
+	}
+
+	.plug {
+		display: grid;
+		gap: 0.2rem;
+		justify-items: center;
+		border-radius: 0.9rem;
+		padding: 0.7rem 0.5rem;
+		animation: plugIn 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+	}
+
+	.plug-pins {
+		margin-top: -1.3rem;
+		margin-bottom: 0.2rem;
+	}
+
+	.plug-pins i {
+		width: 0.35rem;
+		height: 0.9rem;
+		border-radius: 0.15rem 0.15rem 0 0;
+		background: currentColor;
+	}
+
+	.plug strong {
+		font-size: 0.9rem;
+		font-weight: 900;
+	}
+
+	.plug small {
+		color: rgba(255, 255, 255, 0.55);
+		font-size: 0.66rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.plug-casper {
+		border: 1px solid rgba(245, 165, 107, 0.55);
+		background: rgba(245, 165, 107, 0.1);
+		color: #f5a56b;
+	}
+
+	.plug-cordial {
+		border: 1.5px dashed rgba(251, 113, 133, 0.6);
+		background: rgba(251, 113, 133, 0.07);
+		color: #fb7185;
+		animation-delay: -3s;
+	}
+
+	@keyframes plugIn {
+		0%,
+		8%,
+		50%,
+		100% {
+			translate: 0 0;
+			opacity: 0.55;
+		}
+		18%,
+		42% {
+			translate: 0 -0.9rem;
+			opacity: 1;
+		}
+	}
+
+	@keyframes socketGlow {
+		0%,
+		100% {
+			box-shadow: 0 0 0 rgba(245, 165, 107, 0);
+		}
+		25% {
+			box-shadow: 0 0 28px rgba(245, 165, 107, 0.35);
+		}
+		75% {
+			box-shadow: 0 0 28px rgba(251, 113, 133, 0.3);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plug,
+		.plug-socket {
 			animation: none;
 		}
 	}
