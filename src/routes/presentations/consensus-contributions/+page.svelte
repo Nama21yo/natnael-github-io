@@ -81,23 +81,24 @@
 			state: "Merged · [c#203] [c#204] [c#229]"
 		},
 		[P2]: {
-			why: "The proofs describe what the Rust checks must do. Mapping each lemma to its Rust function showed a gap: Rust computed the quorum evidence and then returned only true or false.",
+			why: "The proofs describe what the Rust checks must do. A map from each lemma to its Rust function showed a problem: Rust computed the quorum evidence and then returned only true or false.",
 			summary: "Make each Rust vote decision return the evidence behind it.",
 			state: "Merged · [c#249] [c#252]"
 		},
 		[P3]: {
-			why: "With the rules proved and the Rust core returning evidence, the next blocker was the node. f1r3node-rust could run only CBC Casper, so Cordial had no place to plug in.",
+			why: "After the proofs and the Rust changes, the next problem was the node. f1r3node-rust could run only CBC Casper, so the node had no interface for a second protocol such as Cordial.",
 			summary: "Move Casper behind a common adapter interface, so a second protocol can plug in.",
 			state: "Open · [f#651]"
 		},
 		[P4]: {
-			why: "The new runtime gives a second protocol a place to plug in. I built a Cordial adapter locally to test that interface with a real protocol.",
+			why: "The new runtime has an interface for a second protocol. I built a Cordial adapter on my machine to test that interface with a real protocol.",
 			summary: "Run Cordial through that interface, executing contracts only after ordering.",
 			state: "Local only · issue [fi#625]"
 		},
 		[P5]: {
-			why: "These fixes are outside the main thread, but they change the same node: its memory use, its fork recovery and its CI.",
-			summary: "Memory, fork-recovery, CI and parameter fixes in the same node.",
+			why: "These fixes are not part of the Cordial work, but they change the same node: its memory use, its fork recovery and its continuous integration (CI).",
+			summary:
+				"Fixes to memory use, fork recovery, continuous integration (CI) and consensus parameters.",
 			state: "Merged [f#63] [f#949] [f#1123] · open [f#1212]"
 		},
 		[P6]: {
@@ -162,7 +163,7 @@ theorem strict_two_thirds_iff_openTheta (w) (S) :
 		credit: "Weights.lean · [c#204]",
 		points: [
 			"weighted_overlap: if set A holds more than p₁/q of the weight and set B holds more than p₂/q, then A ∩ B holds more than (p₁ + p₂ − q)/q.",
-			"For two 2/3 quorums, that is 2/3 + 2/3 − 1 = 1/3. So any two quorums share more than 1/3 of the weight.",
+			"For two 2/3 quorums, the bound is 2/3 + 2/3 − 1 = 1/3. So any two quorums share more than 1/3 of the weight.",
 			"honest_triple_intersection: if the honest validators H also hold more than 2/3, then A ∩ B ∩ H is never empty."
 		],
 		cards: [
@@ -179,7 +180,7 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
     (H A B : Finset Validator) (hH : OpenTheta w p q H)
     (hA : OpenTheta w p q A) (hB : OpenTheta w p q B) :
     (A ∩ B ∩ H).Nonempty`,
-				gloss: "These hold for every assignment of natural-number weights."
+				gloss: "Both results hold for every assignment of natural-number weights."
 			}
 		],
 		note: "Why it matters: an honest validator never votes for two conflicting blocks. So two conflicting blocks cannot both reach a quorum."
@@ -226,7 +227,7 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
 		owner: "mine",
 		credit: "Ordering.lean · [c#229]",
 		points: [
-			"SubBlocklace B B′ means every block of B is also in B′, unchanged. This is what “the blocklace grew” means.",
+			"SubBlocklace B B′ means every block of B is also in B′, unchanged. This definition states what “the blocklace grew” means.",
 			"I proved that observation, approval, ratification and super-ratification all survive this growth.",
 			"So a leader that is final in B is still final in any larger B′. Adding blocks never undoes finality."
 		],
@@ -261,7 +262,7 @@ theorem FinalLeader_of_subBlocklace
 		points: [
 			"Before: the Rust functions worked out which validators formed a quorum, and with how much stake. Then they returned only a bool.",
 			"Now the checks for the two voting rounds (ratification and super-ratification) and for final leaders return a ThresholdCertificate. A caller can re-check it without the blocklace.",
-			"Tests check that a certificate with overstated support fails verification, and that a repeated approver is not counted twice."
+			"Tests check that a certificate with overstated support fails verification. Other tests check that the certificate counts a repeated approver only once."
 		],
 		cards: [
 			{
@@ -278,7 +279,7 @@ theorem FinalLeader_of_subBlocklace
     pub weight_snapshot: WeightSnapshotId,
 }`,
 				gloss:
-					"It records who supported the block, with how much stake, and against which weight table."
+					"The certificate records who supported the block, with how much stake, and against which weight table."
 			},
 			{
 				lang: "rust",
@@ -294,7 +295,7 @@ theorem FinalLeader_of_subBlocklace
 where
     F: Fn(u64) -> Option<NodeId>,`,
 				gloss:
-					"This is the Rust version of the Lean FinalLeader. It returns None when the block is not a final leader."
+					"This function is the Rust version of the Lean FinalLeader. The function returns None when the block is not a final leader."
 			}
 		]
 	};
@@ -307,8 +308,8 @@ where
 		credit: "weight_snapshot.rs · ordering.rs · [c#249]",
 		points: [
 			"Before, weighted decisions read stake from a live map that could change during a decision.",
-			"Now each decision reads an immutable WeightSnapshot. Its id does not depend on insertion order, and it matches the fingerprint in the trace format. The finality path captures the snapshot once per decision.",
-			"Caches are keyed by the snapshot id. A test forces two different tables to share one id and checks that they keep separate cache entries."
+			"Now each decision reads an immutable WeightSnapshot. The snapshot id does not depend on insertion order. The id matches the weight-table fingerprint in the trace format. The finality code captures the snapshot once per decision.",
+			"The caches use the snapshot id as their key. A test forces two different tables to share one id. The test then checks that the two tables keep separate cache entries."
 		],
 		cards: [
 			{
@@ -399,7 +400,7 @@ cleanup_timeout: Duration::from_secs(30),`,
 		points: [
 			"CasperConsensusAdapter now owns Casper's startup, recovery, packet decoding, block workers, existing API services and storage cleanup.",
 			"The adapter gives the host its API routes through ApplicationProvider. The host binds those routes to its servers and never checks which protocol is running.",
-			"The Cargo feature cbc-casper, on by default, compiles Casper in. If a build leaves the feature out and the config asks for Casper, startup fails with an error that names the missing feature."
+			"The Cargo (Rust build tool) feature cbc-casper, on by default, compiles Casper in. If a build leaves the feature out and the config asks for Casper, startup fails with an error that names the missing feature."
 		],
 		cards: [
 			{
@@ -615,7 +616,7 @@ pub trait ApplicationProvider: Send {
 		if (!ok1 || !ok2)
 			return {
 				tone: "neutral",
-				text: "At least one set is not a quorum under this rule, so there is nothing to conflict."
+				text: "At least one set is not a quorum under this rule, so no conflict can occur."
 			};
 		if (overlapHonest.length > 0)
 			return {
@@ -627,7 +628,7 @@ pub trait ApplicationProvider: Send {
 		return {
 			tone: "danger",
 			text:
-				`Danger: the overlap {${overlap.join(", ")}} is entirely faulty, so it can vote for both sides.` +
+				`Danger: the overlap {${overlap.join(", ")}} contains only faulty validators, and faulty validators can vote for both sides.` +
 				(rule === "two-thirds" && !honestAssumption
 					? " This breaks the theorem's assumption: faulty stake must stay below 1/3."
 					: "")
@@ -650,20 +651,20 @@ pub trait ApplicationProvider: Send {
 		const shutdown: PhaseAction = {
 			label: "request_shutdown()",
 			to: "Draining",
-			code: "supervisor sees shutdown → Draining, waits up to drain_timeout"
+			code: "The supervisor sees the shutdown request, sets Draining, and waits up to drain_timeout."
 		};
 		const panic: PhaseAction = {
 			label: "adapter panics",
 			to: "Draining",
 			fail: true,
-			code: "catch_unwind → TaskFailed { adapter, panicked }"
+			code: "The supervisor catches the panic and records TaskFailed (adapter panicked)."
 		};
 		if (phase === "Prepared")
 			return [
 				{
 					label: "start()",
 					to: "Bootstrapping",
-					code: "PreparedConsensus::start spawns the supervised adapter"
+					code: "PreparedConsensus::start starts the adapter under a supervisor."
 				}
 			];
 		if (phase === "Bootstrapping")
@@ -671,7 +672,7 @@ pub trait ApplicationProvider: Send {
 				{
 					label: "control.ready()",
 					to: "Ready",
-					code: "RuntimeControl::ready moves only Bootstrapping → Ready, and not during shutdown"
+					code: "RuntimeControl::ready changes Bootstrapping to Ready, but not during shutdown."
 				},
 				shutdown,
 				panic
@@ -684,7 +685,7 @@ pub trait ApplicationProvider: Send {
 					label: "adapter returns early",
 					to: "Draining",
 					fail: true,
-					code: "flatten_result → TaskFailed { adapter, completed unexpectedly }"
+					code: "The supervisor records TaskFailed (adapter completed unexpectedly)."
 				}
 			];
 		if (phase === "Draining")
@@ -693,14 +694,14 @@ pub trait ApplicationProvider: Send {
 					label: "cleanup finishes",
 					to: failing ? "Failed" : "Stopped",
 					code: failing
-						? "cleanup ran, but the adapter had failed → Failed with the error"
-						: "registered cleanup finished within cleanup_timeout → Stopped"
+						? "The cleanup ran, but the adapter had failed, so the phase becomes Failed."
+						: "The registered cleanup finished within cleanup_timeout, so the phase becomes Stopped."
 				},
 				{
 					label: "cleanup times out",
 					to: "Failed",
 					fail: true,
-					code: "cleanup_timeout elapsed → CleanupTimeout"
+					code: "cleanup_timeout elapsed, so the runtime reports CleanupTimeout."
 				}
 			];
 		return [{ label: "reset", to: "Prepared", code: "" }];
@@ -893,13 +894,13 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		{
 			step: "Wave and leader",
 			plain:
-				"Time is cut into waves of a fixed number of rounds (the wavelength). Each wave may have one selected leader.",
+				"The protocol splits time into waves. Each wave has a fixed number of rounds (the wavelength) and can have one selected leader.",
 			lean: "waveOfRound · leaderRoundOfWave"
 		},
 		{
 			step: "Approval",
 			plain:
-				"A block approves the leader if it sees the leader and has not seen a conflicting fork of it.",
+				"A block approves the leader if the block sees the leader and has not seen a conflicting block from the same creator.",
 			lean: "Approves"
 		},
 		{
@@ -915,7 +916,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		},
 		{
 			step: "Final leader",
-			plain: "A leader block of the wave that is super-ratified by blocks inside the wave.",
+			plain: "Blocks inside the same wave super-ratify the leader block. The leader is then final.",
 			lean: "FinalLeader"
 		}
 	];
@@ -951,7 +952,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 	const assumptions = [
 		{
 			title: "Honest stake above 2/3",
-			text: "The honest validators hold a strict 2/3 majority of the bonded stake. This is the usual assumption that faulty stake stays below 1/3. The theorem assumes it and does not prove it.",
+			text: "The honest validators hold a strict 2/3 majority of the bonded stake. This condition is the usual assumption that faulty stake stays below 1/3. The theorem assumes the condition and does not prove it.",
 			code: "hH_maj : StrictTwoThirdsMaj bonds validators honestNodes"
 		},
 		{
@@ -975,14 +976,14 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		{
 			value: "71",
 			label: "proofs",
-			sub: "machine-checked theorems and lemmas on dev",
+			sub: "theorems and lemmas (helper theorems) that Lean checked, on the dev branch",
 			proof: true
 		},
 		{ value: "0", label: "sorry left", sub: "no missing proofs in the tree", proof: true },
 		{
 			value: "0",
 			label: "axioms (unproved assumptions)",
-			sub: "the one axiom from [c#229] was later replaced by a proof ([c#247])",
+			sub: "a later proof ([c#247]) replaced the one axiom from [c#229]",
 			proof: true
 		},
 		{ value: "4", label: "feature PRs merged", sub: "[c#203] [c#204] [c#229] [c#249]" },
@@ -1022,7 +1023,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		{
 			icon: "iconoir:lock",
 			title: "1 · Signed block",
-			sub: "Each block signs a fingerprint of the chain, so a block from another chain is rejected."
+			sub: "Each block signs a fingerprint of the chain, so the node rejects a block from another chain."
 		},
 		{
 			icon: "iconoir:database",
@@ -1032,12 +1033,12 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		{
 			icon: "iconoir:sort-down",
 			title: "3 · Tau ordering",
-			sub: "Tau, Cordial's ordering rule, turns the blocklace into one list. New output must extend the stored list."
+			sub: "Tau, Cordial's ordering rule, turns the blocklace into one list. The store accepts new output only if it extends the stored list."
 		},
 		{
 			icon: "iconoir:cpu",
 			title: "4 · Rholang execution",
-			sub: "Rholang is the node's smart-contract language. Only ordered blocks run, in batches of up to 64 deploys and 10M phlo (gas)."
+			sub: "Rholang is the node's contract language. The node runs only ordered blocks: up to 64 deploys (signed contract calls) and 10M phlo (gas) per batch."
 		},
 		{
 			icon: "iconoir:page",
@@ -1053,7 +1054,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		},
 		{
 			t: "No Proof-of-Reputation",
-			d: "Proof-of-Reputation (PoR) stays out until it is developed and approved upstream."
+			d: "Proof-of-Reputation (PoR) stays out until the upstream project develops and approves PoR."
 		},
 		{
 			t: "Casper stays the default",
@@ -1061,7 +1062,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		},
 		{
 			t: "No speculative execution",
-			d: "Execution across several parent blocks before ordering stays turned off."
+			d: "The node does not run contracts speculatively across several parent blocks before ordering."
 		}
 	];
 
@@ -1199,10 +1200,10 @@ fn quorum_is_strict_at_the_exact_boundary() {
 		},
 		{
 			t: "Unbounded numbers",
-			d: "Lean weights have no upper limit. Rust overflow is outside the model, but the Rust checks fail closed."
+			d: "Lean weights have no upper limit. Rust overflow is outside the model, but the Rust checks return false on overflow."
 		},
 		{
-			t: "Certificates must be verified",
+			t: "Callers must verify certificates",
 			d: "A ThresholdCertificate from outside the core is not self-validating. A caller must check it with verify_quorum_against."
 		},
 		{
@@ -1213,7 +1214,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 
 	const nextSteps = [
 		{
-			h: "1 · Land the runtime ([fi#624])",
+			h: "1 · Merge the runtime ([fi#624])",
 			items: [
 				"Split [f#651] into smaller PRs, as the reviewer asked on 10-18.",
 				"Add the “Closes #624” line the reviewer asked for on 11-28.",
@@ -1224,8 +1225,8 @@ fn quorum_is_strict_at_the_exact_boundary() {
 			h: "2 · Then add Cordial ([fi#625])",
 			items: [
 				"Open the Cordial adapter as its own PR on top of the runtime.",
-				"I removed it from [f#651] on 10-07 ([fc:cbb058d28]) so that it can land separately.",
-				"Run the network acceptance test on real nodes over TLS."
+				"I removed the Cordial code from [f#651] on 10-07 ([fc:cbb058d28]) so that it can merge separately.",
+				"Run the network acceptance test on real nodes over TLS (Transport Layer Security)."
 			]
 		},
 		{
@@ -1244,7 +1245,7 @@ fn quorum_is_strict_at_the_exact_boundary() {
 	<title>Quarter Two Report · Consensus Contributions | {profile.name}</title>
 	<meta
 		name="description"
-		content="Quarter Two report: Lean proofs of the Cordial Miners voting rules, Rust vote decisions that return their evidence, a runtime that lets f1r3node-rust host any consensus protocol, and a local Cordial adapter prototype."
+		content="Quarter Two report: Lean proofs of the Cordial Miners voting rules, Rust vote decisions that return their evidence, a runtime that lets f1r3node-rust host more than one consensus protocol, and a local Cordial adapter prototype."
 	/>
 </svelte:head>
 
@@ -1390,17 +1391,22 @@ fn quorum_is_strict_at_the_exact_boundary() {
 								<span class="kernel-badge"
 									><Icon icon="iconoir:check" width="16" /> merged · open · local</span
 								>
-								<small>every item is labelled</small>
+								<small>each item shows its status</small>
 							</div>
 						</div>
 					{:else if slide.id === "plan"}
 						<div class="slide-inner">
-							{@render heading(P0, "One goal:", "run Cordial Miners safely inside the node.")}
+							{@render heading(
+								P0,
+								"One goal:",
+								"run Cordial Miners inside the f1r3node-rust node."
+							)}
 							<p class="slide-lead">
 								A consensus protocol is the set of rules that lets nodes agree on one order of
 								blocks. Cordial Miners is one such protocol. f1r3node-rust is a blockchain node that
-								could run only one protocol, CBC Casper. This quarter I worked toward running
-								Cordial in that node, one step at a time.
+								could run only one protocol, CBC Casper. Lean is a proof assistant: a program that
+								checks every step of a proof. The Lean plan has five key results (KR1–KR5). Each
+								number links to its pull request (PR), issue or commit on GitHub.
 							</p>
 							<div class="agenda-grid">
 								{#each sectionParts as section, index (section.part)}
@@ -1478,9 +1484,8 @@ fn quorum_is_strict_at_the_exact_boundary() {
 									<li>
 										<span>01</span>
 										<p>
-											Lean 4 is a proof assistant: a program that checks every step of a proof. On
-											08-10 I opened seven Lean issues ({@render rich("[ci#183]–[ci#189]")}), one
-											per key result (KR) of the plan, plus setup and a Rust refactor.
+											On 08-10 I opened seven Lean issues ({@render rich("[ci#183]–[ci#189]")}), one
+											per key result of the plan, plus setup and a Rust refactor.
 										</p>
 									</li>
 									<li>
@@ -1494,9 +1499,9 @@ fn quorum_is_strict_at_the_exact_boundary() {
 									<li>
 										<span>03</span>
 										<p>
-											In Lean, sorry marks a missing proof, and the build only warns about it. My
-											recipe fails the build when the log mentions sorry. The continuous integration
-											(CI) job runs it on every change under lean/.
+											In Lean, the keyword sorry marks a missing proof. The Lean build only warns
+											about sorry. My recipe fails the build when the build log contains sorry. The
+											CI job runs the recipe on every change under lean/.
 										</p>
 									</li>
 								</ol>
@@ -1577,7 +1582,9 @@ lean-check-sorry:
 								</div>
 								<div class="preset-row">
 									<button type="button" onclick={() => preset("paper")}>Worked example</button>
-									<button type="button" onclick={() => preset("majority")}>Majority trap</button>
+									<button type="button" onclick={() => preset("majority")}
+										>Simple majority fails</button
+									>
 									<button type="button" onclick={() => preset("broken")}>Faulty ≥ 1/3</button>
 								</div>
 							</header>
@@ -1670,7 +1677,7 @@ lean-check-sorry:
 									{@render heading(
 										"Lean · KR3 incremental evidence",
 										"Signatures arrive one at a time,",
-										"and none is counted twice."
+										"and the certificate counts each signer once."
 									)}
 								</div>
 								{@render ownerChip("mine", "WCert.lean · [c#204]")}
@@ -1733,7 +1740,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 							<header class="thm-header">
 								<div>
 									{@render heading(
-										"Lean · KR4 the idea",
+										"Lean · KR4 background",
 										"A leader becomes final",
 										"after two rounds of votes."
 									)}
@@ -1763,7 +1770,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<div>
 									{@render heading(
 										"Lean · KR4 proof sketch",
-										"Two overlaps",
+										"The proof uses two overlaps",
 										"and one contradiction."
 									)}
 								</div>
@@ -1792,8 +1799,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<div>
 									{@render heading(
 										"Lean · KR4 assumptions",
-										"The theorem is conditional,",
-										"and it says so."
+										"The theorem holds only",
+										"under four stated assumptions."
 									)}
 								</div>
 								{@render ownerChip("mine", "docs/lean/04-kr4-finalized-leader-safety.md")}
@@ -1810,7 +1817,11 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 						</div>
 					{:else if slide.id === "lean-stats"}
 						<div class="slide-inner">
-							{@render heading("Lean · results on dev", "71 proofs,", "with no gaps left.")}
+							{@render heading(
+								"Lean · results on dev",
+								"71 Lean proofs,",
+								"with no sorry and no axiom."
+							)}
 							<div class="stats-grid cols-4">
 								{#each leanStats as stat (stat.label)}
 									<article class="stat-tile" class:stat-proof={stat.proof}>
@@ -1869,8 +1880,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 							</div>
 							<p class="slide-foot">
 								The mapping showed a gap. Functions such as weighted_ratifies worked out which
-								validators formed the quorum, then returned only a bool. The next two slides close
-								that gap.
+								validators formed the quorum, then returned only a bool. The next two slides show
+								the fix.
 							</p>
 						</div>
 					{:else if slide.id === "integrate"}
@@ -1910,9 +1921,10 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 											handling, and its approval and finality caches.
 										</li>
 										<li>
-											My new commits there: {@render rich("[cc:297b84d8]")} fixes a flaky signature test
-											that assumed a 70-byte minimum length, and {@render rich("[cc:2ba9a668]")} removes
-											a stale summary.md.
+											My new commits there: {@render rich("[cc:297b84d8]")} fixes a signature test that
+											failed at random. The test assumed a 70-byte minimum length. Commit {@render rich(
+												"[cc:2ba9a668]"
+											)} removes a stale summary.md.
 										</li>
 									</ul>
 									<div class="verify-box">
@@ -1941,7 +1953,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									{@render heading(
 										"Node runtime · the problem",
 										"The node could run only CBC Casper,",
-										"because Casper was built into it."
+										"because its host code contained Casper."
 									)}
 								</div>
 								{@render ownerChip("mine", "Issues [fi#624] · [fi#625] · opened 2026-10-04")}
@@ -1952,8 +1964,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									<ul>
 										<li>
 											CBC Casper is the node's existing consensus protocol. Its startup, recovery,
-											message decoding, block workers, APIs and storage cleanup lived inside
-											NodeRuntime, the node's host code.
+											message decoding, block workers, application programming interfaces (APIs) and
+											storage cleanup lived inside NodeRuntime, the node's host code.
 										</li>
 										<li>So adding a second protocol meant editing the host.</li>
 									</ul>
@@ -1983,8 +1995,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<div>
 									{@render heading(
 										"Node runtime · architecture",
-										"The host talks to a handle;",
-										"one adapter does the protocol work."
+										"The host sends requests to a handle,",
+										"and one adapter does the protocol work."
 									)}
 								</div>
 								{@render ownerChip("mine", "[f#651] · docs/consensus-runtime.md")}
@@ -2002,7 +2014,10 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									</div>
 									<div class="arch-ins">
 										<span
-											>API requests (gRPC / HTTP) → routes from <b>ApplicationProvider</b> →
+											>API requests (gRPC remote procedure calls / HTTP) → routes from <b
+												>ApplicationProvider</b
+											>
+											→
 											<b>ConsensusHandle</b></span
 										>
 										<span
@@ -2120,8 +2135,9 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 										</div>
 									{/each}
 									<p class="matrix-hint">
-										Commands assume the protocol advertises the capability. If it does not, they
-										return UnsupportedCapability until the runtime starts draining, then Stopped.
+										This table assumes that the protocol supports each command. If the protocol does
+										not support a command, the handle returns UnsupportedCapability, or Stopped
+										after draining starts.
 									</p>
 									{@render codeCard({
 										lang: "rust",
@@ -2151,8 +2167,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<div>
 									{@render heading(
 										"Cordial · data flow",
-										"Contracts run only",
-										"after blocks are ordered."
+										"Cordial orders blocks,",
+										"then contracts run."
 									)}
 								</div>
 								<span class="status-pill status-local">
@@ -2178,9 +2194,9 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									<li>
 										<span>01</span>
 										<p>
-											The store saves a block and publishes the new order in two separate
-											transactions. A crash between them would leave the order behind. So at startup
-											the adapter calls advance_output before it reports ready.
+											The store saves blocks and publishes their order in separate transactions.
+											After a crash, the stored order can lag behind the stored blocks. So at
+											startup the adapter calls advance_output before it reports ready.
 										</p>
 									</li>
 									<li>
@@ -2245,7 +2261,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<article class="stat-tile">
 									<strong>123 / 124</strong>
 									<span>Casper integration tests pass</span>
-									<small>1 error: a load test, stopped by my machine's 8 GB memory limit</small>
+									<small>1 error: my machine's 8 GB memory limit stopped a load test</small>
 								</article>
 								<article class="stat-tile">
 									<strong>~31.9k</strong>
@@ -2264,8 +2280,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								<div>
 									{@render heading(
 										"Other node fixes · bounded memory",
-										"Only recent blocks stay in memory,",
-										"so memory stays flat."
+										"The node now keeps only recent blocks in memory,",
+										"so memory use stays flat."
 									)}
 								</div>
 								{@render ownerChip(
@@ -2293,7 +2309,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 										<strong>12 B</strong>
 									</div>
 									<small
-										>Measured with a 100-height window. Memory stayed flat over 44,800 blocks.</small
+										>The PR measured the growth with a 100-height window. Memory use stayed flat
+										over 44,800 blocks.</small
 									>
 								</div>
 								<ul class="plain-list">
@@ -2307,13 +2324,13 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 										newest height.
 									</li>
 									<li>
-										It serves older blocks from LMDB indexes. It writes each index entry in the same
-										transaction as the block data.
+										The node serves older blocks from LMDB indexes. It writes each index entry in
+										the same transaction as the block data.
 									</li>
 									<li>
 										My commits: the design, atomic storage transactions, the bounded index, three
-										correctness fixes, and restart and soak measurements. The change breaks the
-										storage format and has no migration.
+										correctness fixes, and measurements over restarts and long runs. The change
+										breaks the storage format and has no migration.
 									</li>
 								</ul>
 							</div>
@@ -2331,20 +2348,21 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									<h3>Recovery from a minority fork</h3>
 									<p>
 										A validator could get stuck building on a stale minority fork, a short branch
-										that the rest of the network had left. Now the validator restarts initialization
-										and downloads the approved block from its peers. This fixes {@render rich(
-											"[fi#21]"
-										)}. The PR also adds Rholang regression tests for {@render rich("[fi#5]")}.
+										that the rest of the network had left. Now the validator leaves the running
+										state, restarts initialization, and requests the ApprovedBlock from its peers to
+										rebuild from the majority chain. This fixes {@render rich("[fi#21]")}. The PR
+										also adds Rholang regression tests for {@render rich("[fi#5]")}.
 									</p>
-									<small>I wrote it in April–June, then rebased it and fixed CI in July.</small>
+									<small>I wrote the fix in April–June, then rebased it and fixed CI in July.</small
+									>
 								</article>
 								<article class="work-card">
 									{@render ownerChip("shared", "my 2 commits in [f#1123] · merged 11-24")}
 									<h3>CI trust for pull requests from forks</h3>
 									<p>
 										The CI cleanup job for pull requests from forks now trusts only pinned signers,
-										listed in .github/cbc-allowed-signers. A test script checks this, and the
-										merge-queue rules protect the signer list.
+										listed in .github/cbc-allowed-signers. A test script checks this trust setup,
+										and the merge-queue rules protect the signer list.
 									</p>
 									<small>Commits {@render rich("[fc:0c4cb363a] and [fc:75722c287]")}.</small>
 								</article>
@@ -2353,9 +2371,11 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									<h3>Stricter consensus parameters</h3>
 									<p>
 										Commit {@render rich("[fc:63507873d]")} reads the consensus parameters with one strict
-										six-field decoder. This is a breaking change: genesis must be regenerated. Commit
-										{@render rich("[fc:95511eda1]")} rejects quarantine results that mix an integer with
-										parallel Rholang terms, and adds evidence in TLA+ and Rocq, two formal proof tools.
+										six-field decoder. This change breaks compatibility: operators must regenerate genesis
+										(the first block). Commit
+										{@render rich("[fc:95511eda1]")} rejects a quarantine-length query result that mixes
+										an integer with parallel Rholang terms, and adds evidence in TLA+ and Rocq, two formal
+										proof tools.
 									</p>
 									<small>Both commits are in an open PR.</small>
 								</article>
@@ -2394,7 +2414,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 						</div>
 					{:else if slide.id === "caveats"}
 						<div class="slide-inner">
-							{@render heading("Limits", "What the proofs", "do not say.")}
+							{@render heading("Limits", "What the proofs", "do not cover.")}
 							<div class="caveat-grid">
 								{#each caveats as c (c.t)}
 									<article class="caveat-card">
@@ -2409,8 +2429,8 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 						<div class="slide-inner">
 							{@render heading(
 								"Next steps",
-								"Next: land the runtime,",
-								"then add Cordial in its own PR."
+								"Next, I will merge the runtime,",
+								"then open Cordial as its own PR."
 							)}
 							<div class="next-grid">
 								{#each nextSteps as col, index (col.h)}
@@ -2451,7 +2471,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 								>
 								<span><b>Cordial</b> Contracts run only after ordering (local prototype).</span>
 								<span
-									><b>Memory</b> Growth cut from 2,575 to 12 bytes per block ({@render rich(
+									><b>Memory</b> Growth per block fell from 2,575 to 12 bytes ({@render rich(
 										"[f#949]"
 									)}, co-authored).</span
 								>
