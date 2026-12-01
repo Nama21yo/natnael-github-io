@@ -36,6 +36,34 @@
 		theorem?: TheoremData;
 	};
 
+	/* ───────────── links: [c#N] [ci#N] [f#N] [fi#N] [cc:sha] [fc:sha] ───────────── */
+
+	const CORDIAL = "https://github.com/iCog-Labs-Dev/cordial-f1r3node";
+	const NODE = "https://github.com/F1R3FLY-io/f1r3node-rust";
+
+	type Segment = { text: string; href?: string };
+
+	function parseRefs(text: string): Segment[] {
+		const out: Segment[] = [];
+		const pattern = /\[(c|ci|f|fi)#(\d+)\]|\[(cc|fc):([0-9a-f]+)\]/g;
+		let last = 0;
+		for (const match of text.matchAll(pattern)) {
+			const at = match.index ?? 0;
+			if (at > last) out.push({ text: text.slice(last, at) });
+			if (match[1]) {
+				const repo = match[1].startsWith("c") ? CORDIAL : NODE;
+				const kind = match[1].endsWith("i") ? "issues" : "pull";
+				out.push({ text: `#${match[2]}`, href: `${repo}/${kind}/${match[2]}` });
+			} else {
+				const repo = match[3] === "cc" ? CORDIAL : NODE;
+				out.push({ text: match[4], href: `${repo}/commit/${match[4]}` });
+			}
+			last = at + match[0].length;
+		}
+		if (last < text.length) out.push({ text: text.slice(last) });
+		return out;
+	}
+
 	/* ───────────────────── sections ───────────────────── */
 
 	const P0 = "What I set out to do";
@@ -50,31 +78,31 @@
 		[P1]: {
 			why: "A test checks a few runs. A Lean proof checks every possible run. So I started by proving the voting rules that the Rust code depends on.",
 			summary: "Prove that the voting rules hold in every case, not only in tests.",
-			state: "Merged · Aug–Sep"
+			state: "Merged · [c#203] [c#204] [c#229]"
 		},
 		[P2]: {
-			why: "The proofs reason about who voted and with how much stake. The Rust code computed that evidence but returned only true or false, so I changed it to return the evidence.",
+			why: "The proofs describe what the Rust checks must do. Mapping each lemma to its Rust function showed a gap: Rust computed the quorum evidence and then returned only true or false.",
 			summary: "Make each Rust vote decision return the evidence behind it.",
-			state: "Merged · Sep"
+			state: "Merged · [c#249] [c#252]"
 		},
 		[P3]: {
 			why: "With the rules proved and the Rust core returning evidence, the next blocker was the node. f1r3node-rust could run only CBC Casper, so Cordial had no place to plug in.",
 			summary: "Move Casper behind a common adapter interface, so a second protocol can plug in.",
-			state: "Open PR #651 · Oct–Nov"
+			state: "Open · [f#651]"
 		},
 		[P4]: {
 			why: "The new runtime gives a second protocol a place to plug in. I built a Cordial adapter locally to test that interface with a real protocol.",
 			summary: "Run Cordial through that interface, executing contracts only after ordering.",
-			state: "Local only · no PR · Oct"
+			state: "Local only · issue [fi#625]"
 		},
 		[P5]: {
 			why: "These fixes are outside the main thread, but they change the same node: its memory use, its fork recovery and its CI.",
 			summary: "Memory, fork-recovery, CI and parameter fixes in the same node.",
-			state: "3 merged · 1 open"
+			state: "Merged [f#63] [f#949] [f#1123] · open [f#1212]"
 		},
 		[P6]: {
-			why: "This section separates what is merged, what is open for review, and what exists only on my machine.",
-			summary: "What is merged, open and local, and what I do next.",
+			why: "This section separates what is merged, what is open, and what exists only on my machine. It also states what the proofs do not cover.",
+			summary: "What is merged, open and local, the limits of the proofs, and what comes next.",
 			state: "As of 2026-12-01"
 		}
 	};
@@ -86,7 +114,7 @@
 		title: "A quorum needs over 2/3 of the stake,",
 		em: "and Lean checks the Rust test.",
 		owner: "mine",
-		credit: "Weights.lean · PR #204 → #217 · merged 08-21",
+		credit: "Weights.lean · [c#204] → [c#217] · merged 08-21",
 		points: [
 			"Each validator (a node that votes) has a weight: its stake. A quorum is a set of validators whose total weight is more than 2/3 of all weight.",
 			"Rust checks this with whole numbers: 3 × support > 2 × total. Example: A = 40, B = 30, C = 20, D = 10, so the total is 100. The set {A, B} has 70, and 3 × 70 = 210 > 200, so {A, B} is a quorum.",
@@ -131,7 +159,7 @@ theorem strict_two_thirds_iff_openTheta (w) (S) :
 		title: "I proved the overlap for any weights,",
 		em: "not only for this example.",
 		owner: "mine",
-		credit: "Weights.lean · PR #204",
+		credit: "Weights.lean · [c#204]",
 		points: [
 			"weighted_overlap: if set A holds more than p₁/q of the weight and set B holds more than p₂/q, then A ∩ B holds more than (p₁ + p₂ − q)/q.",
 			"For two 2/3 quorums, that is 2/3 + 2/3 − 1 = 1/3. So any two quorums share more than 1/3 of the weight.",
@@ -157,16 +185,16 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
 		note: "Why it matters: an honest validator never votes for two conflicting blocks. So two conflicting blocks cannot both reach a quorum."
 	};
 
-	const kr4Safety: TheoremData = {
+	const kr4Theorem: TheoremData = {
 		kicker: "Lean · KR4 final-leader safety",
 		title: "No wave can have",
 		em: "two different final leaders.",
 		owner: "mine",
-		credit: "Finality.lean · Ordering.lean · PR #229 · merged 09-01",
+		credit: "Finality.lean · [c#229] · +1,077 / −5 · merged 09-01",
 		points: [
-			"Blocks form a blocklace: each block points to the earlier blocks its creator saw. Time is split into waves, and each wave can have one leader block. A leader becomes final after two rounds of 2/3 voting.",
-			"no_conflicting_finals: assume honest validators hold more than 2/3 of the stake and never equivocate (create two conflicting blocks). Then two final leaders of one wave are the same block. The proof uses the quorum overlap twice.",
-			"FinalLeader_of_subBlocklace: when new blocks are added to the blocklace, a final leader stays final."
+			"Assume honest validators hold more than 2/3 of the stake, and none of them equivocates (creates two conflicting blocks).",
+			"Then two blocks that are both final leaders of the same wave are the same block. So two nodes can never finalize different leaders for one wave.",
+			"Every assumption is an explicit argument of the theorem. The next slides sketch the proof and list the assumptions."
 		],
 		cards: [
 			{
@@ -187,12 +215,30 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
     (hb₂ : FinalLeader bonds validators B hV wave wavelength sel b₂) :
     b₁ = b₂`,
 				gloss: "The last three lines say it: two final leaders of one wave are equal."
-			},
+			}
+		]
+	};
+
+	const kr4Mono: TheoremData = {
+		kicker: "Lean · KR4 finality monotonicity",
+		title: "Once a leader is final,",
+		em: "it stays final.",
+		owner: "mine",
+		credit: "Ordering.lean · [c#229]",
+		points: [
+			"SubBlocklace B B′ means every block of B is also in B′, unchanged. This is what “the blocklace grew” means.",
+			"I proved that observation, approval, ratification and super-ratification all survive this growth.",
+			"So a leader that is final in B is still final in any larger B′. Adding blocks never undoes finality."
+		],
+		cards: [
 			{
 				lang: "lean",
 				label: "FinalLeader_of_subBlocklace",
-				file: "lean/LeanVerification/Ordering.lean:258",
-				code: `theorem FinalLeader_of_subBlocklace
+				file: "lean/LeanVerification/Ordering.lean:38 · :258",
+				code: `def SubBlocklace (B B' : Blocklace) : Prop :=
+  ∀ b blk, B.lookup b = some blk → B'.lookup b = some blk
+
+theorem FinalLeader_of_subBlocklace
     (bonds : NodeId → ℕ) (validators : Finset NodeId)
     (B B' : Blocklace) (hV : ValidBlocklace B) (hV' : ValidBlocklace B')
     (wave wavelength : ℕ) (sel : ℕ → Option NodeId)
@@ -211,11 +257,11 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
 		title: "Each decision",
 		em: "now returns its evidence.",
 		owner: "mine",
-		credit: "PR #249 · +1,421 / −286 · merged 09-27",
+		credit: "[c#249] · +1,421 / −286 · merged 09-27",
 		points: [
 			"Before: the Rust functions worked out which validators formed a quorum, and with how much stake. Then they returned only a bool.",
 			"Now the checks for the two voting rounds (ratification and super-ratification) and for final leaders return a ThresholdCertificate. A caller can re-check it without the blocklace.",
-			"A WeightSnapshot freezes the weight table for one decision. Caches use its id, and a test shows that two different tables never share a cached result."
+			"Tests check that a certificate with overstated support fails verification, and that a repeated approver is not counted twice."
 		],
 		cards: [
 			{
@@ -232,7 +278,7 @@ theorem honest_triple_intersection (w) (p q : ℕ) (hθ : q * 2 ≤ p * 3)
     pub weight_snapshot: WeightSnapshotId,
 }`,
 				gloss:
-					"It records who supported the block, with which blocks, with how much stake, and against which weight table."
+					"It records who supported the block, with how much stake, and against which weight table."
 			},
 			{
 				lang: "rust",
@@ -253,6 +299,46 @@ where
 		]
 	};
 
+	const r06Snapshot: TheoremData = {
+		kicker: "Rust core · Issue 06",
+		title: "Every decision uses",
+		em: "one frozen weight table.",
+		owner: "mine",
+		credit: "weight_snapshot.rs · ordering.rs · [c#249]",
+		points: [
+			"Before, weighted decisions read stake from a live map that could change during a decision.",
+			"Now each decision reads an immutable WeightSnapshot. Its id does not depend on insertion order, and it matches the fingerprint in the trace format. The finality path captures the snapshot once per decision.",
+			"Caches are keyed by the snapshot id. A test forces two different tables to share one id and checks that they keep separate cache entries."
+		],
+		cards: [
+			{
+				lang: "rust",
+				label: "WeightSnapshot (trimmed)",
+				file: "crates/cordial-miners-core/src/consensus/weight_snapshot.rs:54",
+				code: `pub struct WeightSnapshot {
+    id: WeightSnapshotId,
+    bonds: Arc<BTreeMap<NodeId, u64>>,
+}
+
+pub fn total(&self) -> Option<u128> {
+    self.bonds.values().try_fold(0u128, |total, weight| {
+        total.checked_add(u128::from(*weight))
+    })
+}`,
+				gloss: "Sorted, shared, read-only weights. The total returns None on overflow."
+			},
+			{
+				lang: "rust",
+				label: "forced id collision (test)",
+				file: "crates/cordial-miners-core/src/consensus/weight_snapshot.rs:265",
+				code: `assert_eq!(left.id(), colliding.id(), "collision not forced");
+assert_eq!(digest(&left), digest(&colliding), "same id must hash alike");
+assert_ne!(left, colliding, "different tables must not compare equal");`,
+				gloss: "Same id, different weights: the two tables still compare as different."
+			}
+		]
+	};
+
 	/* ───────────────────── node runtime ───────────────────── */
 
 	const fApi: TheoremData = {
@@ -260,7 +346,7 @@ where
 		title: "One function",
 		em: "plugs in a protocol.",
 		owner: "mine",
-		credit: "PR #651 · consensus/api · consensus/runtime",
+		credit: "[f#651] · consensus/api · consensus/runtime",
 		points: [
 			"An adapter implements ConsensusAdapter::run. It receives a queue of commands, a queue of network packets, a control object to report readiness, and a channel to register its cleanup.",
 			"Each protocol declares what it supports (Capabilities). The runtime rejects a call that the protocol does not support.",
@@ -309,7 +395,7 @@ cleanup_timeout: Duration::from_secs(30),`,
 		title: "Casper is now an adapter,",
 		em: "and the host does not depend on it.",
 		owner: "mine",
-		credit: "PR #651 · node/src/rust/consensus/casper/",
+		credit: "[f#651] · node/src/rust/consensus/casper/",
 		points: [
 			"CasperConsensusAdapter now owns Casper's startup, recovery, packet decoding, block workers, existing API services and storage cleanup.",
 			"The adapter gives the host its API routes through ApplicationProvider. The host binds those routes to its servers and never checks which protocol is running.",
@@ -364,23 +450,31 @@ pub trait ApplicationProvider: Send {
 		{ id: "timeline", short: "Timeline", part: P0 },
 		{ id: "lean-boot", short: "Lean project setup", part: P1 },
 		{ id: "kr3-threshold", short: "The 2/3 rule", part: P1, theorem: kr3Threshold },
+		{ id: "kr3-boundary", short: "Exactly 2/3 fails", part: P1 },
 		{ id: "kr3-quorum", short: "Quorum playground", part: P1 },
 		{ id: "kr3-overlap", short: "Quorum overlap proof", part: P1, theorem: kr3Overlap },
-		{ id: "kr4-safety", short: "Final-leader safety", part: P1, theorem: kr4Safety },
+		{ id: "kr3-wcert", short: "Collecting signatures", part: P1 },
+		{ id: "kr4-intuition", short: "How a leader becomes final", part: P1 },
+		{ id: "kr4-theorem", short: "One final leader per wave", part: P1, theorem: kr4Theorem },
+		{ id: "kr4-proof", short: "Proof sketch", part: P1 },
+		{ id: "kr4-assume", short: "What KR4 assumes", part: P1 },
+		{ id: "kr4-mono", short: "Finality never reverts", part: P1, theorem: kr4Mono },
 		{ id: "lean-stats", short: "Lean results", part: P1 },
+		{ id: "kr3-map", short: "Lean ↔ Rust map", part: P2 },
 		{ id: "r06-cert", short: "Certificates", part: P2, theorem: r06Cert },
+		{ id: "r06-snapshot", short: "Frozen weight tables", part: P2, theorem: r06Snapshot },
 		{ id: "integrate", short: "Merging into dev", part: P2 },
 		{ id: "f-problem", short: "Why the node had to change", part: P3 },
 		{ id: "f-arch", short: "Architecture", part: P3 },
 		{ id: "f-api", short: "Adapter interface", part: P3, theorem: fApi },
 		{ id: "f-lifecycle", short: "Phase stepper", part: P3 },
 		{ id: "f-casper", short: "Casper as an adapter", part: P3, theorem: fCasper },
-		{ id: "f-pr651", short: "Review and status", part: P3 },
 		{ id: "c-flow", short: "Order, then execute", part: P4 },
 		{ id: "c-scope", short: "Scope and tests", part: P4 },
 		{ id: "o-dag", short: "Bounded DAG memory", part: P5 },
 		{ id: "o-misc", short: "Smaller fixes", part: P5 },
 		{ id: "status", short: "Status board", part: P6 },
+		{ id: "caveats", short: "What the proofs do not say", part: P6 },
 		{ id: "next", short: "Next steps", part: P6 },
 		{ id: "close", short: "Questions", part: P6 }
 	];
@@ -418,7 +512,7 @@ pub trait ApplicationProvider: Send {
 	onMount(() => {
 		const handleKeydown = (event: KeyboardEvent) => {
 			const target = event.target as HTMLElement | null;
-			if (target?.closest("button") && (event.key === " " || event.key === "Enter")) return;
+			if (target?.closest("button, a") && (event.key === " " || event.key === "Enter")) return;
 
 			if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
 				event.preventDefault();
@@ -666,6 +760,44 @@ pub trait ApplicationProvider: Send {
 		}
 	]);
 
+	/* ───────────────────── WCert stepper (KR3) ───────────────────── */
+
+	let certAccepted = $state<string[]>([]);
+	let certWeight = $state(0);
+	let certLog = $state<{ key: number; text: string; dup: boolean }[]>([]);
+	let logKey = 0;
+
+	function acceptSigner(id: string) {
+		const v = validators.find((x) => x.id === id);
+		if (!v) return;
+		logKey += 1;
+		if (certAccepted.includes(id)) {
+			certLog = [
+				{ key: logKey, text: `accept ${id} → already counted, certificate unchanged`, dup: true },
+				...certLog
+			].slice(0, 5);
+			return;
+		}
+		certAccepted = [...certAccepted, id];
+		certWeight = certWeight + v.w;
+		certLog = [
+			{
+				key: logKey,
+				text: `accept ${id} → weight ${certWeight - v.w} + ${v.w} = ${certWeight}`,
+				dup: false
+			},
+			...certLog
+		].slice(0, 5);
+	}
+
+	function resetCert() {
+		certAccepted = [];
+		certWeight = 0;
+		certLog = [];
+	}
+
+	const certInvariant = $derived(certWeight === weightOf(certAccepted));
+
 	/* ───────────────────────── static data ───────────────────────── */
 
 	type TlKind = "mine" | "shared" | "review" | "open" | "local" | "quiet";
@@ -679,22 +811,34 @@ pub trait ApplicationProvider: Send {
 			sub: "Lean proofs + Rust core",
 			cells: [
 				[{ t: "Quiet", ref: "no authored work", kind: "quiet" }],
-				[{ t: "Reviews and merges", ref: "#135 #139 #156 #158 #163", kind: "review" }],
 				[
-					{ d: "08-10", t: "Opened 7 Lean issues", ref: "#183–#189", kind: "mine" },
-					{ d: "08-17", t: "Lean project setup", ref: "#203", kind: "mine" },
-					{ d: "08-18", t: "KR3 weighted quorums", ref: "#204 → #217", kind: "mine" },
-					{ d: "08-20", t: "CI and block-validation commits", ref: "in #211", kind: "shared" },
-					{ d: "08-30", t: "KR2 alignment commits", ref: "in #222", kind: "shared" }
+					{
+						t: "Reviews and merges",
+						ref: "[c#135] [c#139] [c#156] [c#158] [c#163]",
+						kind: "review"
+					}
 				],
 				[
-					{ d: "09-01", t: "KR4 final-leader safety", ref: "#229", kind: "mine" },
-					{ d: "09-27", t: "Issue 06 certificates", ref: "#249", kind: "mine" },
-					{ d: "09-27", t: "Lean branch into dev", ref: "#252", kind: "mine" }
+					{ d: "08-10", t: "Opened 7 Lean issues", ref: "[ci#183]–[ci#189]", kind: "mine" },
+					{ d: "08-17", t: "Lean project setup", ref: "[c#203]", kind: "mine" },
+					{ d: "08-18", t: "KR3 weighted quorums", ref: "[c#204] → [c#217]", kind: "mine" },
+					{ d: "08-20", t: "CI and block-validation commits", ref: "in [c#211]", kind: "shared" },
+					{ d: "08-30", t: "KR2 alignment commits", ref: "in [c#222]", kind: "shared" }
 				],
-				[{ t: "Reviews and merges", ref: "#259 #262 #273 #288 #291 #295", kind: "review" }],
 				[
-					{ d: "11-05", t: "Review and merge", ref: "#302", kind: "review" },
+					{ d: "09-01", t: "KR4 final-leader safety", ref: "[c#229]", kind: "mine" },
+					{ d: "09-27", t: "Issue 06 certificates", ref: "[c#249]", kind: "mine" },
+					{ d: "09-27", t: "Lean branch into dev", ref: "[c#252]", kind: "mine" }
+				],
+				[
+					{
+						t: "Reviews and merges",
+						ref: "[c#259] [c#262] [c#273] [c#288] [c#291] [c#295]",
+						kind: "review"
+					}
+				],
+				[
+					{ d: "11-05", t: "Review and merge", ref: "[c#302]", kind: "review" },
 					{ d: "11-06→", t: "Quiet", ref: "no commits, PRs or reviews", kind: "quiet" }
 				],
 				[{ t: "Quiet", ref: "no activity", kind: "quiet" }]
@@ -705,20 +849,25 @@ pub trait ApplicationProvider: Send {
 			sub: "the blockchain node",
 			cells: [
 				[{ t: "Quiet", ref: "no activity", kind: "quiet" }],
-				[{ d: "07-09", t: "Minority-fork recovery", ref: "#63 merged", kind: "mine" }],
+				[{ d: "07-09", t: "Minority-fork recovery", ref: "[f#63] merged", kind: "mine" }],
 				[{ t: "Quiet", ref: "no activity", kind: "quiet" }],
 				[{ t: "Quiet", ref: "no activity", kind: "quiet" }],
 				[
-					{ d: "10-04", t: "Opened issues #624, #625", ref: "runtime + Cordial", kind: "mine" },
+					{
+						d: "10-04",
+						t: "Opened runtime + Cordial issues",
+						ref: "[fi#624] [fi#625]",
+						kind: "mine"
+					},
 					{ d: "10-04", t: "Cordial adapter prototype", ref: "local only", kind: "local" },
-					{ d: "10-06", t: "Opened PR #651", ref: "3 review rounds", kind: "open" }
+					{ d: "10-06", t: "Opened the runtime PR", ref: "[f#651] · 3 review rounds", kind: "open" }
 				],
 				[
-					{ d: "11-11", t: "Bounded DAG memory", ref: "#949 co-authored", kind: "shared" },
-					{ d: "11-24", t: "CI fork-trust commits", ref: "in #1123 · merged", kind: "shared" },
-					{ d: "11-30", t: "Formal-evidence commit", ref: "in #1212", kind: "shared" }
+					{ d: "11-11", t: "Bounded DAG memory", ref: "[f#949] co-authored", kind: "shared" },
+					{ d: "11-24", t: "CI fork-trust commits", ref: "in [f#1123] · merged", kind: "shared" },
+					{ d: "11-30", t: "Formal-evidence commit", ref: "in [f#1212]", kind: "shared" }
 				],
-				[{ d: "12-01", t: "Strict parameter decoder", ref: "in #1212 · open", kind: "open" }]
+				[{ d: "12-01", t: "Strict parameter decoder", ref: "in [f#1212] · open", kind: "open" }]
 			]
 		}
 	];
@@ -732,78 +881,140 @@ pub trait ApplicationProvider: Send {
 		{ kind: "quiet", label: "no activity" }
 	];
 
+	const boundaryTest = `#[test]
+fn quorum_is_strict_at_the_exact_boundary() {
+    // Six of nine equal validators: 3 * 600 == 2 * 900, so not strictly greater.
+    let cert = ThresholdCertificate::new(/* 6 approvers, weights(100, 9) */);
+    assert_eq!((cert.approver_weight, cert.total_weight), (600, 900));
+    assert!(!cert.satisfies_threshold());
+}`;
+
+	const ladder = [
+		{
+			step: "Wave and leader",
+			plain:
+				"Time is cut into waves of a fixed number of rounds (the wavelength). Each wave may have one selected leader.",
+			lean: "waveOfRound · leaderRoundOfWave"
+		},
+		{
+			step: "Approval",
+			plain:
+				"A block approves the leader if it sees the leader and has not seen a conflicting fork of it.",
+			lean: "Approves"
+		},
+		{
+			step: "Ratification",
+			plain: "A block ratifies the leader if it sees approvals from more than 2/3 of the stake.",
+			lean: "Ratifies"
+		},
+		{
+			step: "Super-ratification",
+			plain:
+				"Validators with more than 2/3 of the stake each have a block that ratifies the leader.",
+			lean: "SuperRatifies"
+		},
+		{
+			step: "Final leader",
+			plain: "A leader block of the wave that is super-ratified by blocks inside the wave.",
+			lean: "FinalLeader"
+		}
+	];
+
+	const proofSteps = [
+		{
+			title: "Suppose b₁ ≠ b₂",
+			text: "Both are leader blocks of the same wave, so they have the same creator and the same depth. same_depth_incomparable then makes them an equivocation.",
+			tag: "KR2"
+		},
+		{
+			title: "Overlap the ratifiers",
+			text: "Each leader has ratifiers with more than 2/3 of the stake. Both sets overlap the honest set, so one honest validator ratified both leaders.",
+			tag: "KR3"
+		},
+		{
+			title: "Overlap the approvers",
+			text: "Inside those two ratifications, the approver sets also overlap in an honest validator a*. a* has one block approving b₁ and one approving b₂.",
+			tag: "KR3"
+		},
+		{
+			title: "Honest chains are linear",
+			text: "a* never forks, so its later block sees both b₁ and b₂. That block has seen the equivocation.",
+			tag: "KR2"
+		},
+		{
+			title: "Contradiction",
+			text: "approves_exclusion: a block that has seen an equivocation approves neither side. So b₁ = b₂.",
+			tag: "∎"
+		}
+	];
+
+	const assumptions = [
+		{
+			title: "Honest stake above 2/3",
+			text: "The honest validators hold a strict 2/3 majority of the bonded stake. This is the usual assumption that faulty stake stays below 1/3. The theorem assumes it and does not prove it.",
+			code: "hH_maj : StrictTwoThirdsMaj bonds validators honestNodes"
+		},
+		{
+			title: "Honest means no forks at all",
+			text: "Each honest validator satisfies HonestIn B: it never creates two incomparable blocks, at any depth.",
+			code: "hHonest : ∀ v ∈ honestNodes, HonestIn B v"
+		},
+		{
+			title: "One shared view",
+			text: "The theorem is about one blocklace B. It does not model two nodes that see different parts of the DAG (directed acyclic graph).",
+			code: "(B : Blocklace) (hV : ValidBlocklace B)"
+		},
+		{
+			title: "A positive wavelength",
+			text: "A wave must have at least one round. Lean also uses unbounded natural numbers, while Rust uses checked u128 arithmetic.",
+			code: "(_hwl : 0 < wavelength)"
+		}
+	];
+
 	const leanStats = [
 		{
 			value: "71",
-			label: "proved theorems and lemmas",
-			sub: "attributed to me by git blame on dev",
+			label: "proofs",
+			sub: "machine-checked theorems and lemmas on dev",
 			proof: true
-		},
-		{
-			value: "39 + 32",
-			label: "general results + example facts",
-			sub: "the 32 describe one fixed example blocklace"
 		},
 		{ value: "0", label: "sorry left", sub: "no missing proofs in the tree", proof: true },
 		{
 			value: "0",
-			label: "axioms (unproved assumptions) left",
-			sub: "my one axiom from #229 was later replaced by a proof (#247)",
+			label: "axioms (unproved assumptions)",
+			sub: "the one axiom from [c#229] was later replaced by a proof ([c#247])",
 			proof: true
 		},
-		{ value: "7", label: "Lean issues I opened", sub: "#183–#189" },
-		{ value: "19", label: "PRs I reviewed", sub: "9 with requested changes" },
-		{ value: "13", label: "PRs I merged", sub: "as a maintainer" },
+		{ value: "4", label: "feature PRs merged", sub: "[c#203] [c#204] [c#229] [c#249]" },
+		{ value: "7", label: "Lean issues opened", sub: "[ci#183]–[ci#189]" },
+		{ value: "19", label: "PRs reviewed", sub: "9 with requested changes" },
+		{ value: "13", label: "PRs merged as maintainer", sub: "reviewed, then merged" },
 		{ value: "37", label: "commits", sub: "+5,096 / −968 · last one on 09-27" }
 	];
 
 	const declFiles = [
-		{ file: "Equivocation", general: 10, demo: 32 },
-		{ file: "Weights", general: 11, demo: 0 },
-		{ file: "Approval", general: 8, demo: 0 },
-		{ file: "Finality", general: 4, demo: 0 },
-		{ file: "Ordering", general: 4, demo: 0 },
-		{ file: "WCert", general: 2, demo: 0 }
+		{ file: "Equivocation", n: 42 },
+		{ file: "Weights", n: 11 },
+		{ file: "Approval", n: 8 },
+		{ file: "Finality", n: 4 },
+		{ file: "Ordering", n: 4 },
+		{ file: "WCert", n: 2 }
 	];
 	const maxDecls = 42;
 
-	const reviewRounds = [
+	const kr3Map = [
+		{ lean: "wt · OpenTheta", rust: "is_weighted_supermajority", where: "cordiality.rs:620" },
 		{
-			title: "Review 1 (10-06) → my fixes on 10-08",
-			text: "The runtime now reports a crashed block task instead of stopping in silence. It checks command deadlines before running a command, and it still runs cleanup after a failed drain.",
-			tag: "round 1"
+			lean: "strict_two_thirds_iff_openTheta",
+			rust: "strict_two_thirds",
+			where: "cordiality.rs:655"
 		},
+		{ lean: "honest_triple_intersection", rust: "weighted_ratifies", where: "cordiality.rs:324" },
+		{ lean: "n_twinedness_theta", rust: "weighted_super_ratifies", where: "cordiality.rs:459" },
 		{
-			title: "Review 2 (10-12) → my fixes on 10-13",
-			text: "The adapter now checks the validator key before startup. I added tests for readiness, recovery and shutdown.",
-			tag: "round 2"
-		},
-		{
-			title: "Review 3 (10-18) → my fixes from 10-21 to 10-29",
-			text: "The runtime rejects expired packets, limits queued bytes, and hides internal error details, including HTTP 500 messages. The API converts streamed query results one item at a time.",
-			tag: "round 3"
-		},
-		{
-			title: "Security updates (10-23, 10-24)",
-			text: "I upgraded RustCrypto for advisory RUSTSEC-2026-0387 and replaced vulnerable Tokio and yanked clipboard versions.",
-			tag: "deps"
-		}
-	];
-
-	const pr651Stats = [
-		{ value: "+9,051", label: "lines added", sub: "−3,574 removed · 114 files" },
-		{ value: "105 / 107", label: "commits are mine", sub: "62 of them are not merges" },
-		{
-			value: "229 + 48",
-			label: "adapter + runtime tests",
-			sub: "passing locally on 10-29",
-			proof: true
-		},
-		{
-			value: "1,903",
-			label: "Casper coverage tests",
-			sub: "passed in CI on an earlier head",
-			proof: true
+			lean: "WCert.accept_invariant",
+			rust: "ThresholdCertificate",
+			where: "certificate.rs (Issue 06)"
 		}
 	];
 
@@ -867,7 +1078,7 @@ pub trait ApplicationProvider: Send {
 			item: "Lean",
 			name: "Lean project setup",
 			who: "my PR",
-			pr: "#203",
+			pr: "[c#203]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -876,7 +1087,7 @@ pub trait ApplicationProvider: Send {
 			item: "Lean",
 			name: "KR3 weighted quorums",
 			who: "my PR",
-			pr: "#204 · #217",
+			pr: "[c#204] · [c#217]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -885,7 +1096,7 @@ pub trait ApplicationProvider: Send {
 			item: "Lean",
 			name: "KR4 final-leader safety",
 			who: "my PR",
-			pr: "#229",
+			pr: "[c#229]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -894,16 +1105,16 @@ pub trait ApplicationProvider: Send {
 			item: "Lean",
 			name: "KR2 alignment",
 			who: "my co-authored commits",
-			pr: "#222",
+			pr: "[c#222]",
 			status: "Merged",
 			kind: "merged",
 			mine: false
 		},
 		{
 			item: "Rust",
-			name: "Certificates (Issue 06)",
+			name: "Certificates and snapshots",
 			who: "my PR",
-			pr: "#249",
+			pr: "[c#249]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -912,7 +1123,7 @@ pub trait ApplicationProvider: Send {
 			item: "Rust",
 			name: "Lean branch into dev",
 			who: "my merge; most lines are others' work",
-			pr: "#252",
+			pr: "[c#252]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -921,7 +1132,7 @@ pub trait ApplicationProvider: Send {
 			item: "Node",
 			name: "Minority-fork recovery",
 			who: "my PR",
-			pr: "#63",
+			pr: "[f#63]",
 			status: "Merged",
 			kind: "merged",
 			mine: true
@@ -930,7 +1141,7 @@ pub trait ApplicationProvider: Send {
 			item: "Node",
 			name: "Bounded DAG memory",
 			who: "co-authored · 24 of 37 commits mine",
-			pr: "#949",
+			pr: "[f#949]",
 			status: "Merged",
 			kind: "merged",
 			mine: false
@@ -939,16 +1150,16 @@ pub trait ApplicationProvider: Send {
 			item: "Node",
 			name: "CI trust for fork PRs",
 			who: "my 2 commits",
-			pr: "#1123",
+			pr: "[f#1123]",
 			status: "Merged",
 			kind: "merged",
 			mine: false
 		},
 		{
 			item: "Node",
-			name: "Consensus runtime (#624)",
-			who: "my PR · 105 of 107 commits",
-			pr: "#651",
+			name: "Consensus runtime",
+			who: "105 of 107 commits mine · 3 review rounds · 229 + 48 tests pass locally",
+			pr: "[f#651]",
 			status: "Open · changes requested",
 			kind: "open",
 			mine: true
@@ -957,15 +1168,15 @@ pub trait ApplicationProvider: Send {
 			item: "Node",
 			name: "Quarantine parameter checks",
 			who: "my 2 commits",
-			pr: "#1212",
+			pr: "[f#1212]",
 			status: "Open",
 			kind: "open",
 			mine: false
 		},
 		{
 			item: "Node",
-			name: "Cordial adapter (#625)",
-			who: "my local branch",
+			name: "Cordial adapter",
+			who: "my local branch · issue [fi#625]",
 			pr: "no PR",
 			status: "Local only",
 			kind: "local",
@@ -973,20 +1184,47 @@ pub trait ApplicationProvider: Send {
 		}
 	];
 
+	const caveats = [
+		{
+			t: "Safety depends on assumptions",
+			d: "no_conflicting_finals holds only if honest stake is above 2/3 and honest validators never fork."
+		},
+		{
+			t: "A model, not the source code",
+			d: "Lean proves properties of a model of the protocol. It does not prove the Rust source code correct."
+		},
+		{
+			t: "One shared view",
+			d: "The proofs use one blocklace. They do not model nodes that see different parts of it."
+		},
+		{
+			t: "Unbounded numbers",
+			d: "Lean weights have no upper limit. Rust overflow is outside the model, but the Rust checks fail closed."
+		},
+		{
+			t: "Certificates must be verified",
+			d: "A ThresholdCertificate from outside the core is not self-validating. A caller must check it with verify_quorum_against."
+		},
+		{
+			t: "Cordial is a prototype",
+			d: "The Cordial adapter runs only on my machine. Its production checks are still open (next slide)."
+		}
+	];
+
 	const nextSteps = [
 		{
-			h: "1 · Land the runtime (#624)",
+			h: "1 · Land the runtime ([fi#624])",
 			items: [
-				"Split #651 into smaller PRs, as the reviewer asked on 10-18.",
+				"Split [f#651] into smaller PRs, as the reviewer asked on 10-18.",
 				"Add the “Closes #624” line the reviewer asked for on 11-28.",
 				"Keep the branch in sync with dev."
 			]
 		},
 		{
-			h: "2 · Then add Cordial (#625)",
+			h: "2 · Then add Cordial ([fi#625])",
 			items: [
 				"Open the Cordial adapter as its own PR on top of the runtime.",
-				"I removed it from #651 on 10-07 (cbb058d28) so that it can land separately.",
+				"I removed it from [f#651] on 10-07 ([fc:cbb058d28]) so that it can land separately.",
 				"Run the network acceptance test on real nodes over TLS."
 			]
 		},
@@ -1003,18 +1241,25 @@ pub trait ApplicationProvider: Send {
 </script>
 
 <svelte:head>
-	<title>Consensus Contributions · Jun–Dec 2026 | {profile.name}</title>
+	<title>Quarter Two Report · Consensus Contributions | {profile.name}</title>
 	<meta
 		name="description"
-		content="My consensus work from June to December 2026: Lean proofs of the Cordial Miners voting rules, Rust vote decisions that return their evidence, a runtime that lets f1r3node-rust host any consensus protocol, and a local Cordial adapter prototype."
+		content="Quarter Two report: Lean proofs of the Cordial Miners voting rules, Rust vote decisions that return their evidence, a runtime that lets f1r3node-rust host any consensus protocol, and a local Cordial adapter prototype."
 	/>
 </svelte:head>
+
+{#snippet rich(text: string)}{#each parseRefs(text) as seg, k (k)}{#if seg.href}<a
+				class="ref"
+				href={seg.href}
+				target="_blank"
+				rel="noopener noreferrer">{seg.text}</a
+			>{:else}{seg.text}{/if}{/each}{/snippet}
 
 {#snippet ownerChip(owner: Owner, credit: string)}
 	<div class={`owner-chip owner-${owner}`}>
 		<span class="owner-dot"></span>
 		<strong>{owner === "mine" ? "My work" : "Co-authored"}</strong>
-		<small>{credit}</small>
+		<small>{@render rich(credit)}</small>
 	</div>
 {/snippet}
 
@@ -1034,7 +1279,7 @@ pub trait ApplicationProvider: Send {
 			<small>{block.file}</small>
 		</figcaption>
 		<pre><code>{block.code}</code></pre>
-		<p class="code-gloss">{block.gloss}</p>
+		<p class="code-gloss">{@render rich(block.gloss)}</p>
 	</figure>
 {/snippet}
 
@@ -1102,13 +1347,13 @@ pub trait ApplicationProvider: Send {
 									{#each t.points as point, index (index)}
 										<li>
 											<span>{String(index + 1).padStart(2, "0")}</span>
-											<p>{point}</p>
+											<p>{@render rich(point)}</p>
 										</li>
 									{/each}
 									{#if t.note}
 										<li class="thm-note">
 											<Icon icon="iconoir:light-bulb" width="18" />
-											<p>{t.note}</p>
+											<p>{@render rich(t.note)}</p>
 										</li>
 									{/if}
 								</ol>
@@ -1125,23 +1370,21 @@ pub trait ApplicationProvider: Send {
 						<div class="cover-copy">
 							<div class="deck-kicker">
 								<span></span>
-								Consensus work · June to December 2026
+								Cordial Miners · Quarter Two Report
 							</div>
 							<h1>
-								Consensus Contributions
-								<strong>Jun–Dec 2026</strong>
+								Quarter Two
+								<strong>Report</strong>
 							</h1>
 							<p>
-								I proved the core voting rules of the Cordial Miners protocol in Lean, made the Rust
-								code return the evidence behind each decision, and built a runtime that lets the
-								f1r3node-rust node host more than one consensus protocol.
+								Two tracks: Lean proofs of the Cordial Miners consensus rules, and a consensus
+								runtime that lets the f1r3node-rust node host more than one protocol.
 							</p>
 						</div>
 						<div class="cover-footer">
 							<div>
 								<span>Presented by</span>
 								<strong>{profile.name}</strong>
-								<small>{profile.role} · {profile.location}</small>
 							</div>
 							<div class="cover-mark" aria-hidden="true">
 								<span class="kernel-badge"
@@ -1156,29 +1399,30 @@ pub trait ApplicationProvider: Send {
 							<p class="slide-lead">
 								A consensus protocol is the set of rules that lets nodes agree on one order of
 								blocks. Cordial Miners is one such protocol. f1r3node-rust is a blockchain node that
-								could run only one protocol, CBC Casper. I worked toward running Cordial in that
-								node, one step at a time.
+								could run only one protocol, CBC Casper. This quarter I worked toward running
+								Cordial in that node, one step at a time.
 							</p>
 							<div class="agenda-grid">
 								{#each sectionParts as section, index (section.part)}
-									<button
-										type="button"
-										class="agenda-card"
-										class:agenda-mine={index < 4}
-										onclick={() => goToSlide(section.start)}
-									>
-										<span class="agenda-num">{String(index + 1).padStart(2, "0")}</span>
-										<strong>{section.part}</strong>
+									<article class="agenda-card" class:agenda-mine={index < 4}>
+										<button
+											type="button"
+											class="agenda-jump"
+											onclick={() => goToSlide(section.start)}
+										>
+											<span class="agenda-num">{String(index + 1).padStart(2, "0")}</span>
+											<strong>{section.part}</strong>
+										</button>
 										<small>{section.summary}</small>
-										<em>{section.state} · slide {section.start + 1}</em>
-									</button>
+										<em>{@render rich(section.state)} · slide {section.start + 1}</em>
+									</article>
 								{/each}
 							</div>
 						</div>
 					{:else if slide.id === "timeline"}
 						<div class="slide-inner">
 							{@render heading(
-								"Timeline · 2026-06-13 to 12-01",
+								"Timeline · Quarter Two",
 								"I worked in bursts,",
 								"with quiet months."
 							)}
@@ -1203,7 +1447,7 @@ pub trait ApplicationProvider: Send {
 														<strong
 															>{#if it.d}<span class="tl-date">{it.d}</span>{/if}{it.t}</strong
 														>
-														<small>{it.ref}</small>
+														<small>{@render rich(it.ref)}</small>
 													</div>
 												{/each}
 											</div>
@@ -1227,7 +1471,7 @@ pub trait ApplicationProvider: Send {
 										"and a check that blocks unfinished proofs."
 									)}
 								</div>
-								{@render ownerChip("mine", "Issues #183–#189 · PR #203 · merged 08-17")}
+								{@render ownerChip("mine", "Issues [ci#183]–[ci#189] · [c#203] · merged 08-17")}
 							</header>
 							<div class="thm-layout">
 								<ol class="thm-points">
@@ -1235,16 +1479,16 @@ pub trait ApplicationProvider: Send {
 										<span>01</span>
 										<p>
 											Lean 4 is a proof assistant: a program that checks every step of a proof. On
-											08-10 I opened seven Lean issues (#183–#189), one per key result (KR) of the
-											plan, plus setup and a Rust refactor.
+											08-10 I opened seven Lean issues ({@render rich("[ci#183]–[ci#189]")}), one
+											per key result (KR) of the plan, plus setup and a Rust refactor.
 										</p>
 									</li>
 									<li>
 										<span>02</span>
 										<p>
-											PR #203 created the project. It pins Lean and Mathlib, Lean's math library, to
-											v4.33.0, so every machine builds the same proofs. It also created 13 empty
-											modules, one per topic, so the team could work in parallel.
+											{@render rich("[c#203]")} created the project. It pins Lean and Mathlib, Lean's
+											math library, to v4.33.0, so every machine builds the same proofs. It also created
+											13 empty modules, one per topic, so the team could work in parallel.
 										</p>
 									</li>
 									<li>
@@ -1276,6 +1520,49 @@ lean-check-sorry:
 										<span><Icon icon="iconoir:check" width="14" /> fails on sorry</span>
 									</div>
 								</div>
+							</div>
+						</div>
+					{:else if slide.id === "kr3-boundary"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Lean · KR3 edge case",
+										"Exactly two-thirds",
+										"is not a quorum."
+									)}
+								</div>
+								{@render ownerChip("mine", "test in certificate.rs · [c#249]")}
+							</header>
+							<p class="slide-lead">
+								The rule is strict: support must be more than 2/3 of the weight, not equal to it.
+								Example: nine validators have weight 100 each, and six of them sign. Support is 600
+								of 900.
+							</p>
+							<div class="boundary-layout">
+								<div class="boundary-visual">
+									<p class="boundary-cap">9 validators · weight 100 each · 6 sign</p>
+									<div class="nine-grid">
+										{#each Array.from({ length: 9 }, (_, k) => k) as k (k)}
+											<span class:signed={k < 6}>{k < 6 ? "✓" : ""}</span>
+										{/each}
+									</div>
+									<div class="boundary-eq">
+										<span>3 × 600 = 1800</span>
+										<b>=</b>
+										<span>2 × 900 = 1800</span>
+									</div>
+									<p class="verdict verdict-danger">
+										1800 is not greater than 1800, so this is not a quorum.
+									</p>
+								</div>
+								{@render codeCard({
+									lang: "rust",
+									label: "quorum_is_strict_at_the_exact_boundary (trimmed)",
+									file: "crates/cordial-miners-core/src/consensus/certificate.rs:272",
+									code: boundaryTest,
+									gloss: "The Rust test pins the same strict inequality that the Lean proofs use."
+								})}
 							</div>
 						</div>
 					{:else if slide.id === "kr3-quorum"}
@@ -1376,48 +1663,214 @@ lean-check-sorry:
 								</div>
 							</div>
 						</div>
+					{:else if slide.id === "kr3-wcert"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Lean · KR3 incremental evidence",
+										"Signatures arrive one at a time,",
+										"and none is counted twice."
+									)}
+								</div>
+								{@render ownerChip("mine", "WCert.lean · [c#204]")}
+							</header>
+							<div class="thm-layout">
+								<div class="wcert-play">
+									<p class="slide-lead">
+										A WCert (weighted certificate) collects signers one at a time and keeps a
+										running weight. Click to accept signers. Try the same signer twice.
+									</p>
+									<div class="wcert-buttons">
+										{#each validators as v (v.id)}
+											<button type="button" onclick={() => acceptSigner(v.id)}
+												>accept {v.id} <small>{v.w}</small></button
+											>
+										{/each}
+										<button type="button" class="wcert-reset" onclick={resetCert}>reset</button>
+									</div>
+									<div class="wcert-state">
+										<div>
+											<span>accepted</span><strong>&#123;{certAccepted.join(", ")}&#125;</strong>
+										</div>
+										<div><span>weight</span><strong>{certWeight}</strong></div>
+										<div>
+											<span>invariant</span><strong class:q-ok={certInvariant}
+												>weight = wt(accepted) {certInvariant ? "✓" : "✗"}</strong
+											>
+										</div>
+										<div>
+											<span>3·w &gt; 200</span><strong class:q-ok={3 * certWeight > 200}
+												>{3 * certWeight > 200 ? "✓ quorum" : "not yet"}</strong
+											>
+										</div>
+									</div>
+									<ol class="wcert-log">
+										{#each certLog as entry (entry.key)}
+											<li class:dup={entry.dup}>{entry.text}</li>
+										{/each}
+									</ol>
+								</div>
+								<div class="thm-code">
+									{@render codeCard({
+										lang: "lean",
+										label: "WCert.accept · WCert.accept_invariant",
+										file: "lean/LeanVerification/WCert.lean",
+										code: `def WCert.accept (w : Validator → ℕ) (c : WCert Validator) (p : Validator) :=
+  if p ∈ c.accepted then c
+  else { accepted := insert p c.accepted, weight := c.weight + w p }
+
+theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
+    (p : Validator) (hc : c.Invariant w) : (WCert.accept w c p).Invariant w`,
+										gloss:
+											"WCert.empty_invariant covers the empty certificate, so the running weight always equals the recomputed weight."
+									})}
+								</div>
+							</div>
+						</div>
+					{:else if slide.id === "kr4-intuition"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Lean · KR4 the idea",
+										"A leader becomes final",
+										"after two rounds of votes."
+									)}
+								</div>
+								{@render ownerChip("mine", "Approval.lean · Finality.lean · [c#229]")}
+							</header>
+							<p class="slide-lead">
+								Blocks form a blocklace: each block points to the earlier blocks its creator saw.
+								These five steps take a block from leader to final leader.
+							</p>
+							<ol class="ladder">
+								{#each ladder as rung, index (rung.step)}
+									<li style={`--rung:${index}`}>
+										<span class="rung-num">{index + 1}</span>
+										<div>
+											<strong>{rung.step}</strong>
+											<p>{rung.plain}</p>
+										</div>
+										<code>{rung.lean}</code>
+									</li>
+								{/each}
+							</ol>
+						</div>
+					{:else if slide.id === "kr4-proof"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Lean · KR4 proof sketch",
+										"Two overlaps",
+										"and one contradiction."
+									)}
+								</div>
+								{@render ownerChip("mine", "Finality.lean · [c#229]")}
+							</header>
+							<ol class="proof-steps">
+								{#each proofSteps as step, index (step.title)}
+									<li>
+										<span class="proof-num">{index + 1}</span>
+										<div>
+											<strong>{step.title}</strong>
+											<p>{step.text}</p>
+										</div>
+										<em class="proof-tag">{step.tag}</em>
+									</li>
+								{/each}
+							</ol>
+							<p class="slide-foot">
+								KR2 (equivocation) says which blocks conflict. KR3 (quorums) says that someone
+								honest is in both quorums. KR4 combines the two.
+							</p>
+						</div>
+					{:else if slide.id === "kr4-assume"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Lean · KR4 assumptions",
+										"The theorem is conditional,",
+										"and it says so."
+									)}
+								</div>
+								{@render ownerChip("mine", "docs/lean/04-kr4-finalized-leader-safety.md")}
+							</header>
+							<div class="assume-grid">
+								{#each assumptions as a (a.title)}
+									<article class="assume-card">
+										<h3>{a.title}</h3>
+										<p>{a.text}</p>
+										<code>{a.code}</code>
+									</article>
+								{/each}
+							</div>
+						</div>
 					{:else if slide.id === "lean-stats"}
 						<div class="slide-inner">
-							{@render heading(
-								"Lean · results on dev",
-								"71 proved statements are mine,",
-								"with no gaps left."
-							)}
+							{@render heading("Lean · results on dev", "71 proofs,", "with no gaps left.")}
 							<div class="stats-grid cols-4">
 								{#each leanStats as stat (stat.label)}
 									<article class="stat-tile" class:stat-proof={stat.proof}>
 										<strong>{stat.value}</strong>
 										<span>{stat.label}</span>
-										<small>{stat.sub}</small>
+										<small>{@render rich(stat.sub)}</small>
 									</article>
 								{/each}
 							</div>
 							<div class="contrib-bars">
-								<h3 class="box-title">My 71 statements, by file</h3>
+								<h3 class="box-title">71 proofs, by file</h3>
 								{#each declFiles as row (row.file)}
 									<div class="contrib-row">
 										<span class="contrib-file">{row.file}.lean</span>
-										<div
-											class="contrib-track"
-											style={`width:${((row.general + row.demo) / maxDecls) * 100}%`}
-										>
-											<div
-												class="contrib-fill"
-												style={`width:${(row.general / (row.general + row.demo)) * 100}%`}
-											></div>
+										<div class="contrib-track" style={`width:${(row.n / maxDecls) * 100}%`}>
+											<div class="contrib-fill" style="width:100%"></div>
 										</div>
-										<strong>{row.general + row.demo}</strong>
+										<strong>{row.n}</strong>
 									</div>
 								{/each}
-								<div class="contrib-legend">
-									<span><i class="cl-mine"></i> general results (≈39)</span>
-									<span><i class="cl-other"></i> facts about one example (32)</span>
-								</div>
 							</div>
 							<p class="slide-foot">
-								Equivocation.lean holds my co-authored KR2 commits in #222. They make its definition
-								of equivocation match the Rust detector, and they add a fully checked example
-								blocklace.
+								Equivocation.lean includes the co-authored KR2 commits in {@render rich("[c#222]")}.
+								They make the Lean definition of equivocation match the Rust detector and add a
+								fully checked example blocklace.
+							</p>
+						</div>
+					{:else if slide.id === "kr3-map"}
+						<div class="slide-inner">
+							<header class="thm-header">
+								<div>
+									{@render heading(
+										"Rust core · mapping",
+										"Each Lean lemma points to",
+										"the Rust function it covers."
+									)}
+								</div>
+								{@render ownerChip(
+									"mine",
+									"docs/lean/01-kr3-weighted-quorum-reasoning.md · [c#204]"
+								)}
+							</header>
+							<div class="map-table" role="table" aria-label="Lean to Rust mapping">
+								<div class="map-head" role="row">
+									<span role="columnheader">Lean</span>
+									<span role="columnheader">Rust</span>
+									<span role="columnheader">Where</span>
+								</div>
+								{#each kr3Map as row (row.lean)}
+									<div class="map-row" role="row">
+										<span role="cell"><code class="map-lean">{row.lean}</code></span>
+										<span role="cell"><code class="map-rust">{row.rust}</code></span>
+										<span role="cell" class="map-note">{row.where}</span>
+									</div>
+								{/each}
+							</div>
+							<p class="slide-foot">
+								The mapping showed a gap. Functions such as weighted_ratifies worked out which
+								validators formed the quorum, then returned only a bool. The next two slides close
+								that gap.
 							</p>
 						</div>
 					{:else if slide.id === "integrate"}
@@ -1430,18 +1883,18 @@ lean-check-sorry:
 										"in one reviewed PR."
 									)}
 								</div>
-								{@render ownerChip("mine", "PR #252 · +9,983 / −160 · 93 commits")}
+								{@render ownerChip("mine", "[c#252] · +9,983 / −160 · 93 commits")}
 							</header>
 							<div class="integrate-layout">
 								<div class="merge-visual" aria-hidden="true">
 									<div class="mv-lane mv-lean">
 										<span>lean-q1</span>
-										{#each ["#203", "#217", "#229", "#249"] as pr (pr)}
+										{#each ["setup", "KR3", "KR4", "Issue 06"] as pr (pr)}
 											<i>{pr}</i>
 										{/each}
 										<i class="mv-other">+ other KR work</i>
 									</div>
-									<div class="mv-merge">#252</div>
+									<div class="mv-merge">one merge</div>
 									<div class="mv-lane mv-dev">
 										<span>dev</span><i>benchmarks</i><i>checkpoints</i><i>caches</i>
 									</div>
@@ -1449,20 +1902,23 @@ lean-check-sorry:
 								<div class="stack">
 									<ul class="plain-list">
 										<li>
-											PR #252 merged the whole lean-q1 branch into dev. The branch held all the Lean
-											work, including other contributors' proofs.
+											{@render rich("[c#252]")} merged the whole lean-q1 branch into dev. The branch held
+											all the Lean work, including other contributors' proofs.
 										</li>
 										<li>
 											I resolved the conflicts so that dev kept its benchmarks, its checkpoint
 											handling, and its approval and finality caches.
 										</li>
 										<li>
-											My new commits there: <b>297b84d8</b> fixes a flaky signature test that
-											assumed a 70-byte minimum length, and <b>2ba9a668</b> removes a stale summary.md.
+											My new commits there: {@render rich("[cc:297b84d8]")} fixes a flaky signature test
+											that assumed a 70-byte minimum length, and {@render rich("[cc:2ba9a668]")} removes
+											a stale summary.md.
 										</li>
 									</ul>
 									<div class="verify-box">
-										<h3 class="box-title">#249 results, from its PR description</h3>
+										<h3 class="box-title">
+											{@render rich("[c#249]")} results, from its PR description
+										</h3>
 										<span><Icon icon="iconoir:check" width="14" /> 423 core tests pass</span>
 										<span
 											><Icon icon="iconoir:check" width="14" /> 428 tests pass with the trace feature</span
@@ -1472,8 +1928,8 @@ lean-check-sorry:
 										>
 									</div>
 									<p class="slide-foot">
-										Most of #252's +9,983 lines are other contributors' work. I count only my own
-										commits.
+										Most of the +9,983 lines in {@render rich("[c#252]")} are other contributors' work.
+										I count only my own commits.
 									</p>
 								</div>
 							</div>
@@ -1488,7 +1944,7 @@ lean-check-sorry:
 										"because Casper was built into it."
 									)}
 								</div>
-								{@render ownerChip("mine", "Issues #624 · #625 · opened 2026-10-04")}
+								{@render ownerChip("mine", "Issues [fi#624] · [fi#625] · opened 2026-10-04")}
 							</header>
 							<div class="before-after">
 								<article class="ba-card ba-before">
@@ -1504,7 +1960,7 @@ lean-check-sorry:
 								</article>
 								<Icon class="ba-arrow" icon="iconoir:arrow-right" width="30" />
 								<article class="ba-card ba-after">
-									<h3>After (my issue #624)</h3>
+									<h3>After (my issue {@render rich("[fi#624]")})</h3>
 									<ul>
 										<li><b>NodeRuntime</b> runs the process, the network and the API servers.</li>
 										<li>
@@ -1516,9 +1972,9 @@ lean-check-sorry:
 								</article>
 							</div>
 							<blockquote>
-								My issue #625: add Cordial as a second adapter with a fixed validator set. Cordial
-								runs smart contracts only after its ordering commits the blocks. Casper stays the
-								default.
+								My issue {@render rich("[fi#625]")}: add Cordial as a second adapter with a fixed
+								validator set. Cordial runs smart contracts only after its ordering commits the
+								blocks. Casper stays the default.
 							</blockquote>
 						</div>
 					{:else if slide.id === "f-arch"}
@@ -1531,7 +1987,7 @@ lean-check-sorry:
 										"one adapter does the protocol work."
 									)}
 								</div>
-								{@render ownerChip("mine", "PR #651 · docs/consensus-runtime.md")}
+								{@render ownerChip("mine", "[f#651] · docs/consensus-runtime.md")}
 							</header>
 							<div
 								class="arch"
@@ -1579,7 +2035,7 @@ lean-check-sorry:
 										<div class="arch-head">
 											<Icon icon="iconoir:check-circle" width="18" />
 											<strong>CasperConsensusAdapter</strong>
-											<em class="arch-tag">default · PR #651</em>
+											<em class="arch-tag">default · {@render rich("[f#651]")}</em>
 										</div>
 										<small>node/src/rust/consensus/casper/</small>
 										<p>Casper engine, block processor, proposer, existing APIs, storage cleanup</p>
@@ -1606,7 +2062,7 @@ lean-check-sorry:
 										"through six phases."
 									)}
 								</div>
-								{@render ownerChip("mine", "PR #651 · Phase · RuntimeControl")}
+								{@render ownerChip("mine", "[f#651] · Phase · RuntimeControl")}
 							</header>
 							<div class="lc-layout">
 								<div class="quorum-panel">
@@ -1689,57 +2145,6 @@ lean-check-sorry:
 								</div>
 							</div>
 						</div>
-					{:else if slide.id === "f-pr651"}
-						<div class="slide-inner">
-							<header class="thm-header">
-								<div>
-									{@render heading(
-										"Node runtime · PR #651",
-										"PR #651 is open:",
-										"reviewed three times, with changes requested."
-									)}
-								</div>
-								<span class="status-pill status-open">
-									<Icon icon="iconoir:git-pull-request" width="14" /> Open · changes requested
-								</span>
-							</header>
-							<div class="pr-layout">
-								<ol class="proof-steps">
-									{#each reviewRounds as step, index (step.title)}
-										<li>
-											<span class="proof-num">{index + 1}</span>
-											<div>
-												<strong>{step.title}</strong>
-												<p>{step.text}</p>
-											</div>
-											<em class="proof-tag">{step.tag}</em>
-										</li>
-									{/each}
-								</ol>
-								<div class="stack">
-									<div class="stats-grid cols-2">
-										{#each pr651Stats as stat (stat.label)}
-											<article class="stat-tile" class:stat-proof={stat.proof}>
-												<strong>{stat.value}</strong>
-												<span>{stat.label}</span>
-												<small>{stat.sub}</small>
-											</article>
-										{/each}
-									</div>
-									<div class="verify-box verify-amber">
-										<h3 class="box-title">What the reviewer asked for</h3>
-										<span
-											><Icon icon="iconoir:warning-triangle" width="14" /> 10-18: split the change into
-											smaller PRs</span
-										>
-										<span
-											><Icon icon="iconoir:warning-triangle" width="14" /> 11-28: add a “Closes #624”
-											line</span
-										>
-									</div>
-								</div>
-							</div>
-						</div>
 					{:else if slide.id === "c-flow"}
 						<div class="slide-inner">
 							<header class="thm-header">
@@ -1816,7 +2221,7 @@ lean-check-sorry:
 										"and it passed its local tests."
 									)}
 								</div>
-								{@render ownerChip("mine", "local branch · 10-04 to 10-05 · issue #625")}
+								{@render ownerChip("mine", "local branch · 10-04 to 10-05 · issue [fi#625]")}
 							</header>
 							<blockquote>
 								“Status: local implementation, not production-qualified.” From
@@ -1858,12 +2263,15 @@ lean-check-sorry:
 							<header class="thm-header">
 								<div>
 									{@render heading(
-										"Other node fixes · PR #949",
+										"Other node fixes · bounded memory",
 										"Only recent blocks stay in memory,",
 										"so memory stays flat."
 									)}
 								</div>
-								{@render ownerChip("shared", "24 of 37 commits mine · merged 11-11 · fixes #933")}
+								{@render ownerChip(
+									"shared",
+									"[f#949] · 24 of 37 commits mine · merged 11-11 · fixes [fi#933]"
+								)}
 							</header>
 							<div class="dag-layout">
 								<div
@@ -1919,34 +2327,35 @@ lean-check-sorry:
 							)}
 							<div class="work-grid">
 								<article class="work-card">
-									{@render ownerChip("mine", "PR #63 · +889 / −14 · merged 07-09")}
+									{@render ownerChip("mine", "[f#63] · +889 / −14 · merged 07-09")}
 									<h3>Recovery from a minority fork</h3>
 									<p>
 										A validator could get stuck building on a stale minority fork, a short branch
 										that the rest of the network had left. Now the validator restarts initialization
-										and downloads the approved block from its peers. This fixes #21. The PR also
-										adds Rholang regression tests for #5.
+										and downloads the approved block from its peers. This fixes {@render rich(
+											"[fi#21]"
+										)}. The PR also adds Rholang regression tests for {@render rich("[fi#5]")}.
 									</p>
 									<small>I wrote it in April–June, then rebased it and fixed CI in July.</small>
 								</article>
 								<article class="work-card">
-									{@render ownerChip("shared", "my 2 commits in #1123 · merged 11-24")}
+									{@render ownerChip("shared", "my 2 commits in [f#1123] · merged 11-24")}
 									<h3>CI trust for pull requests from forks</h3>
 									<p>
 										The CI cleanup job for pull requests from forks now trusts only pinned signers,
 										listed in .github/cbc-allowed-signers. A test script checks this, and the
 										merge-queue rules protect the signer list.
 									</p>
-									<small>Commits 0c4cb363a and 75722c287.</small>
+									<small>Commits {@render rich("[fc:0c4cb363a] and [fc:75722c287]")}.</small>
 								</article>
 								<article class="work-card">
-									{@render ownerChip("shared", "my 2 commits in #1212 · open")}
+									{@render ownerChip("shared", "my 2 commits in [f#1212] · open")}
 									<h3>Stricter consensus parameters</h3>
 									<p>
-										Commit 63507873d reads the consensus parameters with one strict six-field
-										decoder. This is a breaking change: genesis must be regenerated. Commit
-										95511eda1 rejects quarantine results that mix an integer with parallel Rholang
-										terms, and adds evidence in TLA+ and Rocq, two formal proof tools.
+										Commit {@render rich("[fc:63507873d]")} reads the consensus parameters with one strict
+										six-field decoder. This is a breaking change: genesis must be regenerated. Commit
+										{@render rich("[fc:95511eda1]")} rejects quarantine results that mix an integer with
+										parallel Rholang terms, and adds evidence in TLA+ and Rocq, two formal proof tools.
 									</p>
 									<small>Both commits are in an open PR.</small>
 								</article>
@@ -1961,9 +2370,9 @@ lean-check-sorry:
 										<span class="status-item">{row.item}</span>
 										<div class="status-main">
 											<strong>{row.name}</strong>
-											<small>{row.who}</small>
+											<small>{@render rich(row.who)}</small>
 										</div>
-										<span class="status-pr">{row.pr}</span>
+										<span class="status-pr">{@render rich(row.pr)}</span>
 										<span
 											class="status-pill"
 											class:status-open={row.kind === "open"}
@@ -1983,6 +2392,19 @@ lean-check-sorry:
 								{/each}
 							</div>
 						</div>
+					{:else if slide.id === "caveats"}
+						<div class="slide-inner">
+							{@render heading("Limits", "What the proofs", "do not say.")}
+							<div class="caveat-grid">
+								{#each caveats as c (c.t)}
+									<article class="caveat-card">
+										<Icon icon="iconoir:info-circle" width="18" />
+										<h3>{c.t}</h3>
+										<p>{c.d}</p>
+									</article>
+								{/each}
+							</div>
+						</div>
 					{:else if slide.id === "next"}
 						<div class="slide-inner">
 							{@render heading(
@@ -1993,10 +2415,10 @@ lean-check-sorry:
 							<div class="next-grid">
 								{#each nextSteps as col, index (col.h)}
 									<article class="next-col" style={`--next:${index}`}>
-										<h3>{col.h}</h3>
+										<h3>{@render rich(col.h)}</h3>
 										<ul>
 											{#each col.items as item (item)}
-												<li>{item}</li>
+												<li>{@render rich(item)}</li>
 											{/each}
 										</ul>
 									</article>
@@ -2017,13 +2439,21 @@ lean-check-sorry:
 									><b>Lean</b> Two quorums always share an honest validator, and each wave has at most
 									one final leader.</span
 								>
-								<span><b>Rust core</b> Vote decisions return checkable certificates (#249).</span>
 								<span
-									><b>Node</b> One adapter interface for any consensus protocol (#651, open).</span
+									><b>Rust core</b> Vote decisions return checkable certificates ({@render rich(
+										"[c#249]"
+									)}).</span
+								>
+								<span
+									><b>Node</b> One adapter interface for any consensus protocol ({@render rich(
+										"[f#651]"
+									)}, open).</span
 								>
 								<span><b>Cordial</b> Contracts run only after ordering (local prototype).</span>
 								<span
-									><b>Memory</b> Growth cut from 2,575 to 12 bytes per block (#949, co-authored).</span
+									><b>Memory</b> Growth cut from 2,575 to 12 bytes per block ({@render rich(
+										"[f#949]"
+									)}, co-authored).</span
 								>
 							</div>
 							<p class="close-who">{profile.name} · github.com/Nama21yo</p>
@@ -2969,34 +3399,6 @@ lean-check-sorry:
 		text-align: right;
 	}
 
-	.contrib-legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		color: var(--deck-muted);
-		font-size: 0.76rem;
-	}
-
-	.contrib-legend span {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.contrib-legend i {
-		width: 0.9rem;
-		height: 0.9rem;
-		border-radius: 0.25rem;
-	}
-
-	.cl-mine {
-		background: var(--proof);
-	}
-
-	.cl-other {
-		background: rgba(165, 148, 255, 0.45);
-	}
-
 	/* ── quorum playground ─────────────────────────────── */
 
 	.preset-row {
@@ -3565,7 +3967,7 @@ lean-check-sorry:
 
 	.quorum-layout,
 	.integrate-layout,
-	.pr-layout,
+	.boundary-layout,
 	.lc-layout,
 	.dag-layout {
 		display: grid;
@@ -3575,7 +3977,7 @@ lean-check-sorry:
 
 	.quorum-layout > *,
 	.integrate-layout > *,
-	.pr-layout > *,
+	.boundary-layout > *,
 	.lc-layout > *,
 	.dag-layout > * {
 		min-width: 0;
@@ -3593,15 +3995,6 @@ lean-check-sorry:
 	.status-local {
 		background: rgba(251, 113, 133, 0.14);
 		color: var(--deck-rose);
-	}
-
-	.verify-amber {
-		border-color: rgba(246, 201, 107, 0.4);
-		background: rgba(246, 201, 107, 0.06);
-	}
-
-	.verify-amber span {
-		color: var(--deck-amber);
 	}
 
 	/* ── pipeline (thread · Cordial flow) ─────────────────────────────── */
@@ -4170,6 +4563,312 @@ lean-check-sorry:
 		line-height: 1.45;
 	}
 
+	.boundary-visual {
+		display: grid;
+		gap: 1rem;
+		justify-items: center;
+		align-content: start;
+		border: 1px solid var(--deck-line);
+		border-radius: 1.4rem;
+		background: var(--deck-panel);
+		padding: 1.3rem;
+	}
+
+	.boundary-cap {
+		color: var(--deck-muted);
+		font-size: 0.86rem;
+	}
+
+	.nine-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 3.2rem);
+		gap: 0.5rem;
+	}
+
+	.nine-grid span {
+		display: grid;
+		height: 3.2rem;
+		place-items: center;
+		border: 1px dashed rgba(255, 255, 255, 0.25);
+		border-radius: 50%;
+		font-weight: 900;
+	}
+
+	.nine-grid span.signed {
+		border: 0;
+		background: var(--deck-cyan);
+		color: #0e1412;
+	}
+
+	.boundary-eq {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		font-family: var(--mono);
+		font-size: clamp(0.95rem, 1.6vw, 1.25rem);
+		font-weight: 800;
+	}
+
+	.boundary-eq b {
+		color: var(--deck-amber);
+		font-size: 1.6rem;
+	}
+
+	/* ── WCert ─────────────────────────────── */
+
+	.wcert-play {
+		display: grid;
+		gap: 0.9rem;
+		align-content: start;
+	}
+
+	.wcert-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+	}
+
+	.wcert-buttons button {
+		font-family: var(--mono);
+	}
+
+	.wcert-buttons small {
+		color: var(--deck-muted);
+	}
+
+	.wcert-buttons .wcert-reset {
+		border-color: rgba(251, 113, 133, 0.4);
+		color: var(--deck-rose);
+	}
+
+	.wcert-state {
+		display: grid;
+		gap: 0.4rem;
+		border: 1px solid rgba(94, 230, 168, 0.3);
+		border-radius: 1.1rem;
+		background: rgba(0, 0, 0, 0.25);
+		padding: 0.9rem 1rem;
+	}
+
+	.wcert-state div {
+		display: grid;
+		grid-template-columns: 6.5rem 1fr;
+		gap: 0.6rem;
+		font-family: var(--mono);
+		font-size: 0.84rem;
+	}
+
+	.wcert-state span {
+		color: var(--deck-muted);
+	}
+
+	.wcert-log {
+		display: grid;
+		gap: 0.3rem;
+		min-height: 6rem;
+	}
+
+	.wcert-log li {
+		border-left: 3px solid var(--proof);
+		padding-left: 0.6rem;
+		font-family: var(--mono);
+		font-size: 0.78rem;
+		animation: logIn 300ms ease both;
+	}
+
+	.wcert-log li.dup {
+		border-color: var(--deck-amber);
+		color: var(--deck-amber);
+	}
+
+	/* ── mapping tables ─────────────────────────────── */
+
+	.map-table {
+		display: grid;
+		overflow: hidden;
+		border: 1px solid var(--deck-line);
+		border-radius: 1.2rem;
+	}
+
+	.map-head,
+	.map-row {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr 0.9fr;
+		gap: 0.8rem;
+		align-items: center;
+		padding: 0.65rem 1rem;
+	}
+
+	.map-head {
+		background: rgba(255, 255, 255, 0.06);
+		color: var(--deck-muted);
+		font-size: 0.66rem;
+		font-weight: 900;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	.map-row {
+		border-top: 1px solid var(--deck-line);
+		font-size: 0.84rem;
+	}
+
+	.map-row > * {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.map-lean {
+		color: var(--proof);
+		font-family: var(--mono);
+	}
+
+	.map-rust {
+		color: var(--rust);
+		font-family: var(--mono);
+	}
+
+	.map-row .map-note {
+		color: var(--deck-muted);
+		font-family: var(--mono);
+		font-size: 0.76rem;
+	}
+
+	/* ── KR4 ladder & proof ─────────────────────────────── */
+
+	.ladder {
+		display: grid;
+		gap: 0.55rem;
+	}
+
+	.ladder li {
+		display: grid;
+		grid-template-columns: 2.4rem 1fr auto;
+		gap: 0.9rem;
+		align-items: center;
+		margin-left: calc(var(--rung) * 1.6rem);
+		border: 1px solid var(--deck-line);
+		border-radius: 1rem;
+		background: linear-gradient(
+			90deg,
+			rgba(94, 230, 168, calc(0.04 + var(--rung) * 0.035)),
+			rgba(255, 255, 255, 0.02)
+		);
+		padding: 0.7rem 0.9rem;
+	}
+
+	.rung-num {
+		display: grid;
+		width: 2.2rem;
+		height: 2.2rem;
+		place-items: center;
+		border-radius: 50%;
+		background: rgba(94, 230, 168, 0.2);
+		color: var(--proof);
+		font-weight: 900;
+	}
+
+	.ladder strong {
+		font-size: 1rem;
+	}
+
+	.ladder p {
+		color: var(--deck-muted);
+		font-size: 0.88rem;
+		line-height: 1.45;
+	}
+
+	.ladder code {
+		color: var(--proof);
+		font-family: var(--mono);
+		font-size: 0.78rem;
+	}
+
+	.assume-grid {
+		display: grid;
+		gap: 0.8rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	}
+
+	.assume-card {
+		display: grid;
+		gap: 0.5rem;
+		align-content: start;
+		border: 1px solid var(--deck-line);
+		border-radius: 1.2rem;
+		background: var(--deck-panel);
+		padding: 1rem;
+	}
+
+	.assume-card h3 {
+		font-size: 1.02rem;
+		font-weight: 800;
+	}
+
+	.assume-card p {
+		color: var(--deck-muted);
+		font-size: 0.88rem;
+		line-height: 1.5;
+	}
+
+	.assume-card code {
+		overflow-wrap: anywhere;
+		border-radius: 0.6rem;
+		background: rgba(0, 0, 0, 0.3);
+		padding: 0.45rem 0.6rem;
+		color: var(--proof);
+		font-family: var(--mono);
+		font-size: 0.74rem;
+	}
+
+	.wcert-buttons button {
+		border: 1px solid var(--deck-line);
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.05);
+		padding: 0.45rem 0.85rem;
+		color: var(--deck-ink);
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+
+	.wcert-buttons button:hover {
+		border-color: var(--proof);
+		background: rgba(94, 230, 168, 0.12);
+	}
+
+	/* ── links and agenda jump ─────────────────────────────── */
+
+	a.ref {
+		color: inherit;
+		font-weight: 700;
+		text-decoration: underline;
+		text-decoration-color: rgba(111, 229, 236, 0.55);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 2px;
+		transition: color 150ms ease;
+	}
+
+	a.ref:hover,
+	a.ref:focus-visible {
+		color: var(--deck-cyan);
+		text-decoration-color: currentColor;
+	}
+
+	.agenda-jump {
+		display: grid;
+		gap: 0.35rem;
+		padding: 0;
+		color: inherit;
+		text-align: left;
+	}
+
+	.agenda-jump:hover strong,
+	.agenda-jump:focus-visible strong {
+		color: var(--deck-cyan);
+	}
+
 	/* ── section link, PR layout ─────────────────────────────── */
 
 	.why-link {
@@ -4227,18 +4926,6 @@ lean-check-sorry:
 		height: 1rem;
 	}
 
-	.stats-grid.cols-2 {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.pr-layout .proof-steps li {
-		padding: 0.6rem 0.8rem;
-	}
-
-	.pr-layout .proof-steps p {
-		font-size: 0.84rem;
-	}
-
 	/* ── responsive ─────────────────────────────── */
 
 	@media (min-width: 1000px) {
@@ -4272,7 +4959,7 @@ lean-check-sorry:
 		}
 
 		.integrate-layout,
-		.pr-layout {
+		.boundary-layout {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
 		}
 
@@ -4393,6 +5080,25 @@ lean-check-sorry:
 			grid-template-columns: minmax(0, 1fr) 4rem;
 		}
 
+		.map-head {
+			display: none;
+		}
+
+		.map-row {
+			grid-template-columns: 1fr;
+			gap: 0.2rem;
+		}
+
+		.ladder li {
+			grid-template-columns: 2.2rem 1fr;
+			margin-left: 0;
+		}
+
+		.ladder code {
+			grid-column: 2;
+			justify-self: start;
+		}
+
 		.dag-track {
 			grid-column: 1 / -1;
 			grid-row: 2;
@@ -4444,6 +5150,7 @@ lean-check-sorry:
 		.deck-track,
 		.cover-turnstile,
 		.lc-log li,
+		.wcert-log li,
 		.arch-flow i::after,
 		.is-active .dag-bar,
 		.q-seg,
