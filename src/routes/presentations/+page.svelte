@@ -4,14 +4,7 @@
 	import ScrollReveal from "$lib/components/ScrollReveal.svelte";
 
 	const miniBlocks = Array.from({ length: 12 }, (_, index) => index);
-	const leanSlideCount = 46;
-	const consensusSlideCount = 24;
-	const leanTheorems = [
-		"weighted_overlap",
-		"n_twinedness_theta",
-		"no_conflicting_finals",
-		"FinalLeader_of_subBlocklace"
-	];
+	const consensusSlideCount = 32;
 </script>
 
 <svelte:head>
@@ -49,7 +42,7 @@
 							<span
 								class="rounded-full bg-orange-300 px-3 py-1 text-xs font-black tracking-[0.16em] text-zinc-950 uppercase"
 							>
-								Jun–Dec 2026
+								Quarter Two
 							</span>
 							<span class="text-xs font-bold tracking-[0.16em] text-white/50 uppercase">
 								{consensusSlideCount} slides · Interactive
@@ -58,7 +51,7 @@
 						<h2
 							class="mt-6 max-w-2xl font-display text-4xl leading-[0.98] font-black text-white md:text-6xl"
 						>
-							Consensus Contributions
+							Quarter Two Report
 						</h2>
 						<p class="mt-5 max-w-xl text-base leading-7 text-white/60 md:text-lg">
 							How I proved the Cordial Miners voting rules in Lean, made the Rust core return the
@@ -142,61 +135,6 @@
 							></span>
 						{/each}
 						<div class="mini-tau">τ</div>
-					</div>
-				</div>
-			</a>
-		</ScrollReveal>
-
-		<ScrollReveal delay={170} direction="up">
-			<a
-				href={`${base}/presentations/lean-formal-verification`}
-				class="presentation-card lean-card group relative block overflow-hidden rounded-[2.4rem] border border-foreground/10 shadow-[0_35px_120px_rgba(15,23,42,0.22)]"
-			>
-				<div class="lean-grid" aria-hidden="true"></div>
-				<div class="relative z-10 grid gap-10 p-7 md:p-10 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-					<div>
-						<div class="flex flex-wrap items-center gap-3">
-							<span
-								class="rounded-full bg-emerald-400 px-3 py-1 text-xs font-black tracking-[0.16em] text-zinc-950 uppercase"
-							>
-								Quarter Two
-							</span>
-							<span class="text-xs font-bold tracking-[0.16em] text-white/50 uppercase">
-								{leanSlideCount} slides · Interactive
-							</span>
-						</div>
-						<h2
-							class="mt-6 max-w-2xl font-display text-4xl leading-[0.98] font-black text-white md:text-6xl"
-						>
-							Lean Formal Verification — Quarter Two Report
-						</h2>
-						<p class="mt-5 max-w-xl text-base leading-7 text-white/60 md:text-lg">
-							Cordial Miners consensus, machine-checked in Lean 4: weighted quorums,
-							finalized-leader safety, and the Rust refactor the proofs asked for.
-						</p>
-						<span
-							class="mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-3 text-sm font-black tracking-[0.12em] text-zinc-950 uppercase transition group-hover:-translate-y-1"
-						>
-							Open presentation
-							<Icon icon="iconoir:arrow-right" width="18" />
-						</span>
-					</div>
-
-					<div class="mini-proof" aria-hidden="true">
-						<div class="mini-turnstile">⊢</div>
-						<div class="mini-proof-lines">
-							{#each leanTheorems as name, index (name)}
-								<div class="proof-line" style={`--proof-delay:${index * 420}ms`}>
-									<code>theorem {name}</code>
-									<span class="proof-check">✓</span>
-								</div>
-							{/each}
-						</div>
-						<div class="mini-proof-footer">
-							<span>0 sorry</span>
-							<span>0 axiom</span>
-							<span>lake build ✓</span>
-						</div>
 					</div>
 				</div>
 			</a>
@@ -548,138 +486,6 @@
 		.mini-consensus::before,
 		.mini-consensus::after,
 		.primer-dot {
-			animation: none;
-		}
-	}
-
-	/* ── Lean formal verification card ───────────────────── */
-	.lean-card {
-		background: #0c1210;
-		color: white;
-	}
-
-	.lean-grid {
-		position: absolute;
-		inset: 0;
-		opacity: 0.22;
-		background:
-			radial-gradient(circle at 80% 22%, rgba(52, 211, 153, 0.35), transparent 32%),
-			radial-gradient(circle at 12% 80%, rgba(111, 229, 236, 0.18), transparent 28%),
-			linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-			linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-		background-size:
-			auto,
-			auto,
-			46px 46px,
-			46px 46px;
-		mask-image: linear-gradient(to left, black, transparent 60%);
-	}
-
-	.mini-proof {
-		position: relative;
-		display: grid;
-		gap: 1rem;
-		min-height: 18rem;
-		align-content: center;
-		overflow: hidden;
-		border: 1px solid rgba(52, 211, 153, 0.22);
-		border-radius: 1.5rem;
-		background: rgba(255, 255, 255, 0.035);
-		padding: 1.4rem;
-	}
-
-	.mini-turnstile {
-		position: absolute;
-		top: 50%;
-		right: -0.5rem;
-		color: transparent;
-		font-family: var(--font-display);
-		font-size: 13rem;
-		font-weight: 900;
-		line-height: 1;
-		-webkit-text-stroke: 1.5px rgba(52, 211, 153, 0.22);
-		translate: 0 -55%;
-		transition: transform 400ms ease;
-	}
-
-	.presentation-card:hover .mini-turnstile {
-		transform: rotate(-6deg) scale(1.05);
-	}
-
-	.mini-proof-lines {
-		position: relative;
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.proof-line {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.6rem;
-		border-left: 3px solid rgba(52, 211, 153, 0.65);
-		border-radius: 0 0.6rem 0.6rem 0;
-		background: rgba(0, 0, 0, 0.35);
-		padding: 0.5rem 0.7rem;
-	}
-
-	.proof-line code {
-		overflow: hidden;
-		color: rgba(236, 253, 245, 0.85);
-		font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-		font-size: 0.74rem;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.proof-check {
-		display: grid;
-		flex: none;
-		width: 1.35rem;
-		height: 1.35rem;
-		place-items: center;
-		border-radius: 50%;
-		background: #34d399;
-		color: #052e1f;
-		font-size: 0.75rem;
-		font-weight: 900;
-		animation: proofTick 3.6s ease-in-out infinite;
-		animation-delay: var(--proof-delay);
-	}
-
-	.mini-proof-footer {
-		position: relative;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-
-	.mini-proof-footer span {
-		border: 1px solid rgba(52, 211, 153, 0.35);
-		border-radius: 999px;
-		padding: 0.25rem 0.65rem;
-		color: #6ee7b7;
-		font-size: 0.68rem;
-		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	@keyframes proofTick {
-		0%,
-		20% {
-			opacity: 0.25;
-			scale: 0.7;
-		}
-		35%,
-		100% {
-			opacity: 1;
-			scale: 1;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.proof-check {
 			animation: none;
 		}
 	}
