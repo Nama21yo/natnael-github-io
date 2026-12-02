@@ -99,12 +99,12 @@
 			why: "These fixes are not part of the Cordial work, but they change the same node: its memory use, its fork recovery and its continuous integration (CI).",
 			summary:
 				"Fixes to memory use, fork recovery, continuous integration (CI) and consensus parameters.",
-			state: "Merged [f#63] [f#949] [f#1123] · open [f#1212]"
+			state: "Merged [f#63] [f#949] [f#1123] [f#1212]"
 		},
 		[P6]: {
 			why: "This section separates what is merged, what is open, and what exists only on my machine. It also states what the proofs do not cover.",
 			summary: "What is merged, open and local, the limits of the proofs, and what comes next.",
-			state: "As of 2026-12-01"
+			state: "As of 2026-12-02"
 		}
 	};
 
@@ -868,7 +868,7 @@ pub trait ApplicationProvider: Send {
 					{ d: "11-24", t: "CI fork-trust commits", ref: "in [f#1123] · merged", kind: "shared" },
 					{ d: "11-30", t: "Formal-evidence commit", ref: "in [f#1212]", kind: "shared" }
 				],
-				[{ d: "12-01", t: "Strict parameter decoder", ref: "in [f#1212] · open", kind: "open" }]
+				[{ d: "12-01", t: "Strict parameter decoder", ref: "in [f#1212] · merged 12-02", kind: "shared" }]
 			]
 		}
 	];
@@ -1170,8 +1170,8 @@ fn quorum_is_strict_at_the_exact_boundary() {
 			name: "Quarantine parameter checks",
 			who: "my 2 commits",
 			pr: "[f#1212]",
-			status: "Open",
-			kind: "open",
+			status: "Merged",
+			kind: "merged",
 			mine: false
 		},
 		{
@@ -2367,7 +2367,7 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 									<small>Commits {@render rich("[fc:0c4cb363a] and [fc:75722c287]")}.</small>
 								</article>
 								<article class="work-card">
-									{@render ownerChip("shared", "my 2 commits in [f#1212] · open")}
+									{@render ownerChip("shared", "my 2 commits in [f#1212] · merged 12-02")}
 									<h3>Stricter consensus parameters</h3>
 									<p>
 										Commit {@render rich("[fc:63507873d]")} reads the consensus parameters with one strict
@@ -2377,13 +2377,13 @@ theorem WCert.accept_invariant (w : Validator → ℕ) (c : WCert Validator)
 										an integer with parallel Rholang terms, and adds evidence in TLA+ and Rocq, two formal
 										proof tools.
 									</p>
-									<small>Both commits are in an open PR.</small>
+									<small>Both commits are in a merged PR.</small>
 								</article>
 							</div>
 						</div>
 					{:else if slide.id === "status"}
 						<div class="slide-inner">
-							{@render heading("Status on 2026-12-01", "What is merged,", "open, or local only.")}
+							{@render heading("Status on 2026-12-02", "What is merged,", "open, or local only.")}
 							<div class="status-board">
 								{#each statusRows as row (row.pr + row.name)}
 									<article class="status-row" class:status-mine={row.mine}>
